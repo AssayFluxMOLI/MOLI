@@ -160,7 +160,15 @@ Engine::Engine(const ToolRegistry& tools, EventHandler events, EngineOptions opt
     : tools_(tools), events_(std::move(events)),
       admission_controller_(options.admission_controller ? std::move(options.admission_controller)
           : std::make_shared<memory::MemoryAdmissionController>(
-                memory::MemoryGovernor(options.memory_policy), std::move(options.memory_probe))) {}
+                memory::MemoryGovernor(options.memory_policy), std::move(options.memory_probe))),
+      limits_(options.limits) {
+    if (limits_.max_plan_steps == 0 || limits_.max_attempts_per_step == 0 ||
+        limits_.max_total_attempts == 0 || limits_.max_job_input_bytes == 0 ||
+        limits_.max_step_input_bytes == 0 || limits_.max_step_output_bytes == 0 ||
+        limits_.max_total_output_bytes == 0) {
+        throw std::invalid_argument("Engine limits must all be positive");
+    }
+}
 void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
                   std::size_t attempt, const std::string& message) const noexcept {
     if (!events_) return;
@@ -180,13 +188,42 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
     if (job.goal.empty()) { result.error = "Job goal cannot be empty"; return result; }
     if (!job.inputs.is_object()) { result.error = "Job inputs must be a JSON object"; return result; }
     if (plan.steps.empty()) { result.error = "Job plan must contain at least one step"; return result; }
+    if (plan.steps.size() > limits_.max_plan_steps) {
+        result.error = "Job plan exceeds the configured step limit";
+        return result;
+    }
+    try {
+        if (job.inputs.dump().size() > limits_.max_job_input_bytes) {
+            result.error = "Job inputs exceed the configured serialized byte limit";
+            return result;
+        }
+    } catch (const std::exception& error) {
+        result.error = std::string("Unable to serialize job inputs: ") + error.what();
+        return result;
+    }
+    std::size_t planned_attempts = 0;
     std::map<std::string, bool> step_ids;
     for (const auto& step : plan.steps) {
         if (step.id.empty() || step.tool.empty()) { result.error = "Every step must have a non-empty id and worker identity"; return result; }
         if (!step_ids.emplace(step.id, true).second) { result.error = "Duplicate step id: " + step.id; return result; }
         if (!tools_.contains(step.tool)) { result.error = "Worker is not registered (name or codename): " + step.tool; return result; }
         if (step.max_attempts == 0) { result.error = "Step max_attempts must be at least one: " + step.id; return result; }
+        if (step.max_attempts > limits_.max_attempts_per_step ||
+            step.max_attempts > limits_.max_total_attempts - std::min(planned_attempts, limits_.max_total_attempts)) {
+            result.error = "Job plan exceeds the configured retry/attempt budget";
+            return result;
+        }
+        planned_attempts += step.max_attempts;
         if (!step.inputs.is_object()) { result.error = "Step inputs must be a JSON object: " + step.id; return result; }
+        try {
+            if (step.inputs.dump().size() > limits_.max_step_input_bytes) {
+                result.error = "Step inputs exceed the configured serialized byte limit: " + step.id;
+                return result;
+            }
+        } catch (const std::exception& error) {
+            result.error = "Unable to serialize step inputs for '" + step.id + "': " + error.what();
+            return result;
+        }
         const auto tool = tools_.find(step.tool);
         std::string schema_error;
         if (!validate_schema(tool->input_schema(), step.inputs,
@@ -196,6 +233,7 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
         }
     }
     std::string previous_step_id;
+    std::size_t total_output_bytes = 0;
     for (std::size_t index = 0; index < plan.steps.size(); ++index) {
         const auto& step = plan.steps[index];
         StepReport report; report.step_id = step.id; report.tool = step.tool;
@@ -231,6 +269,22 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
                                           previous_output, previous_step_id};
                 auto output = tool->execute(context, step.inputs);
                 if (output.success) {
+                    std::size_t output_bytes = 0;
+                    try {
+                        output_bytes = output.outputs.dump().size();
+                    } catch (const std::exception& error) {
+                        report.error = std::string("Worker output is not serializable: ") + error.what();
+                        emit(job, step, StepStatus::running, attempt, "Attempt failed: " + report.error);
+                        continue;
+                    }
+                    if (output_bytes > limits_.max_step_output_bytes ||
+                        output_bytes > limits_.max_total_output_bytes -
+                            std::min(total_output_bytes, limits_.max_total_output_bytes)) {
+                        report.error = "Worker output exceeds the configured output byte budget";
+                        emit(job, step, StepStatus::running, attempt, "Attempt failed: " + report.error);
+                        continue;
+                    }
+                    total_output_bytes += output_bytes;
                     report.outputs = std::move(output.outputs);
                     result.outputs.emplace(step.id, report.outputs);
                     previous_step_id = step.id;
