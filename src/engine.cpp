@@ -18,7 +18,10 @@ std::shared_ptr<Tool> ToolRegistry::find(const std::string& name) const {
 bool ToolRegistry::contains(const std::string& name) const { return static_cast<bool>(find(name)); }
 Engine::Engine(const ToolRegistry& tools, EventHandler events) : tools_(tools), events_(std::move(events)) {}
 void Engine::emit(const JobRequest& job, const Step& step, StepStatus status, std::size_t attempt, const std::string& message) const {
- if (events_) events_(EngineEvent{job.id, step.id, status, attempt, message});
+ if (events_) {
+  try { events_(EngineEvent{job.id, step.id, status, attempt, message}); }
+  catch (...) { /* Observers must not interrupt the job pipeline. */ }
+ }
 }
 JobResult Engine::run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation) const {
  try { return run(job, planner.create_plan(job, tools_), cancellation); }
