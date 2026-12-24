@@ -1,20 +1,18 @@
 # MOLI Model Assets
 
-This directory contains versioned machine-learning artifacts used by MOLI. Runtime inference is performed through the repository's ONNX Runtime integration.
+This directory contains deployable machine-learning artifacts. MOLI performs inference through its existing ONNX Runtime integration.
 
-## Layout
+## Selected model
 
-- `ResourceIntelligence/` — models used for resource forecasting and worker scheduling.
-- Keep model cards, licenses, preprocessing contracts, feature schemas and checksums beside each model.
-- Store deployable inference artifacts as ONNX files (`.onnx`). Do not assume a training checkpoint such as `.safetensors`, `.txt`, `.pkl` or `.joblib` can be loaded directly by ONNX Runtime.
+- `GraniteTTM/model.onnx` — IBM Granite Time-Series TTM-R2 export for multivariate resource-telemetry forecasting.
 
-## Compatibility requirements
+## Compatibility and safety
 
-1. Export each model to ONNX with a documented opset supported by the ONNX Runtime version used by MOLI.
-2. Validate model loading and inference on both Android and desktop/Linux builds.
-3. Document exact input tensor names, shapes, types, feature order, normalization, output names and units.
-4. Include SHA-256 checksums and upstream model/license attribution.
-5. Never let model output bypass deterministic C++ resource limits, memory admission, permission checks or cancellation.
-6. Do not enable a model in production until representative MOLI telemetry tests establish acceptable error and latency.
+1. Runtime artifacts must be genuine ONNX files; Safetensors, PyTorch, GGUF, pickle and joblib files are not ONNX Runtime substitutes.
+2. Document ONNX opset, tensor names/shapes/types, feature order, units, normalization, context and forecast horizon.
+3. Include upstream provenance, license notices and SHA-256 checksums.
+4. Validate loading and inference on Android and desktop/Linux with golden test vectors.
+5. Keep deterministic C++ resource limits, memory admission, permission checks, cancellation and recovery authoritative. Model predictions must never grant permissions or override hard limits.
+6. Do not enable the model until representative MOLI telemetry tests establish acceptable error, latency and memory overhead.
 
-ONNX Runtime is the inference backend. Training/export tools are development-time dependencies and must not become runtime dependencies unless explicitly justified.
+Training/export tools are development-time dependencies, not runtime dependencies.
