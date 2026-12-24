@@ -185,13 +185,27 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
                 result.error = std::string("Unable to collect process status: ") + std::strerror(wait_error);
                 (void)::kill(-child, SIGKILL);
                 (void)::kill(child, SIGKILL);
+                pid_t reaped;
+                do { reaped = ::waitpid(child, &wait_status, 0); }
+                while (reaped < 0 && errno == EINTR);
+                if (reaped == child) wait_status_valid = true;
                 child_exited = true;
             }
         }
 
         if (!pipe_eof) {
             pollfd descriptor{read_fd, POLLIN | POLLHUP, 0};
-            (void)::poll(&descriptor, 1, 20);
+            const int poll_result = ::poll(&descriptor, 1, 20);
+            if (poll_result < 0 && errno != EINTR) {
+                const int poll_error = errno;
+                if (result.error.empty())
+                    result.error = std::string("Unable to monitor process output: ") + std::strerror(poll_error);
+                if (!termination_sent) {
+                    termination_sent = true;
+                    (void)::kill(-child, SIGKILL);
+                    (void)::kill(child, SIGKILL);
+                }
+            }
             while (true) {
                 const auto count = ::read(read_fd, buffer, sizeof(buffer));
                 if (count > 0) {
