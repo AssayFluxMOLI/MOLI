@@ -11,7 +11,7 @@ struct Codename {
     std::string_view role;
     std::string_view primary_backend;
 };
-inline constexpr std::array<Codename, 14> catalog{{
+inline constexpr std::array<Codename, 15> catalog{{
     {"ORBIT", "Timeline and project orchestration", "OpenTimelineIO"},
     {"LENS", "Media probing, decode and encode", "FFmpeg"},
     {"PIXEL", "Image processing and frame transforms", "OpenCV"},
@@ -25,6 +25,7 @@ inline constexpr std::array<Codename, 14> catalog{{
     {"UPSCALE", "Super-resolution and restoration", "Real-ESRGAN"},
     {"CHROMA", "Color correction and grading", "OpenCV / FFmpeg"},
     {"DENOISE", "Audio and image noise reduction", "RNNoise / OpenCV"},
-    {"FORGE", "Final render, mux and export validation", "FFmpeg"}
+    {"FORGE", "Final render, mux and export validation", "FFmpeg"},
+    {"GRANITE", "Advisory memory telemetry forecasting (optional worker)", "IBM Granite TTM-R2 / ONNX Runtime"}
 }};
 } // namespace moli::engine::workers
