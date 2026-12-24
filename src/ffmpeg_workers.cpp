@@ -481,7 +481,7 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
     // in a private sibling directory, then publish atomically without replace.
     std::string staging_pattern = (output.parent_path() / ".moli-audio-XXXXXX").string();
     std::vector<char> staging_name(staging_pattern.begin(), staging_pattern.end());
-    staging_name.push_back('\\0');
+    staging_name.push_back('\0');
     char* created_staging = ::mkdtemp(staging_name.data());
     if (!created_staging)
         return engine::ToolResult::fail(std::string("Unable to create private audio directory: ") + std::strerror(errno));
