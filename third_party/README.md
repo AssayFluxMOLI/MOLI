@@ -38,7 +38,7 @@ This directory contains mirrored upstream source trees, grouped by their primary
 
 ## Upstream audit scope
 
-The repository CI structural audit checks that the expected catalogue project directories exist and emits a machine-readable report. A successful result such as 25/25 directories present is a catalogue-integrity check only. It is **not** a source-level security audit, vulnerability scan, provenance verification, build test, ABI compatibility test, or licence-compliance opinion.
+The repository CI structural audit checks that the expected catalogue project directories exist and emits a machine-readable report. The default CI invocation is report-only so an incomplete source mirror is recorded without being confused with a C++ build failure; release qualification should invoke `python3 tools/audit_upstream.py --root third_party --output upstream-audit.json --strict`. A successful strict result such as 25/25 directories present is a catalogue-integrity check only. It is **not** a source-level security audit, vulnerability scan, provenance verification, build test, ABI compatibility test, or licence-compliance opinion.
 
 Before enabling or shipping an upstream project:
 
