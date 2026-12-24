@@ -41,7 +41,7 @@ The registry rejects duplicate implementation names and codenames. A catalog ent
 
 The engine supports a deliberately limited JSON Schema subset for tool input preflight: type checks, required properties, object properties, array item/count constraints, string length constraints, numeric bounds, enums, and `anyOf`. It is not a full JSON Schema validator. Unsupported schema keywords must not be relied upon for enforcement; workers need their own semantic and domain-specific validation.
 
-The engine does not yet enforce a complete job-wide budget for maximum plan steps, aggregate retries, serialized job/step input bytes, per-step output bytes, aggregate output bytes, or total job duration. Applications accepting externally generated plans must validate these limits before calling `Engine::run`. A large output can also increase memory use because prior step outputs are retained for downstream hand-off and the final result.
+The engine enforces configurable admission limits before dispatch: maximum plan steps, attempts per step, aggregate attempts, serialized job and step input bytes, per-step output bytes, and aggregate retained output bytes. Defaults are 128 steps, 3 attempts per step, 256 total attempts, 4 MiB job input, 4 MiB per-step input, 16 MiB per-step output, and 64 MiB aggregate output. Configure them through `EngineOptions::limits`. These are serialized-payload limits, not hard process-memory quotas; worker allocations and native media artifacts still require OS/container limits.
 
 Memory admission is based on estimates and available telemetry. It is a scheduling/admission mechanism, not a containment mechanism. In particular, a worker can exceed its estimate. Multiple Engine instances should share one `MemoryAdmissionController` through `EngineOptions` to avoid independent admission budgets, but even a shared controller does not impose OS-level limits.
 
@@ -57,7 +57,7 @@ Memory admission is based on estimates and available telemetry. It is a scheduli
 
 The current implementation depends on POSIX process and filesystem APIs. Linux is the primary supported runtime; CMake deliberately rejects Windows because a Windows process/filesystem backend is not implemented. Non-Linux memory telemetry is not implemented.
 
-The current top-level CMake configuration builds the static engine and tests but does not yet provide a complete install/export package for downstream CMake consumers. Consumers should integrate from source until install targets, exported targets, and package dependency configuration are added and tested.
+The top-level CMake configuration provides install targets, exported `MOLI::Engine`, package/version configuration, and vendored nlohmann/json headers when the bundled dependency is selected. CI includes a downstream `find_package(MOLI)` consumer smoke test. Treat package distribution as provisional until that consumer build passes on a functioning CI runner.
 
 ## Additional worker backends and bootstrap
 
@@ -79,5 +79,5 @@ GPU acceleration, artifact checksums, crash recovery, a production AI planner po
 
 ## Engine execution budgets
 
-The engine applies configurable limits before dispatch: at most 128 plan steps, 3 attempts per step, 256 planned attempts across a job, 4 MiB of serialized job inputs, and 4 MiB of serialized inputs per step. Successful worker outputs are serialized and checked against a 16 MiB per-step and 64 MiB per-job output budget before they are retained or passed to later steps. Configure these defaults through `EngineOptions::limits` for the deployment's workload envelope. These are serialized-payload limits, not hard process-memory quotas; worker allocations and native media artifacts still require OS/container limits.
+The engine applies the configurable defaults described above before dispatch and before retaining successful outputs. Keep deployment-specific limits aligned with expected media metadata sizes. These limits do not replace OS/container controls for native allocations, CPU time, disk usage, or media artifact size.
 
