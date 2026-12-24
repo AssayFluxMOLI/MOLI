@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <atomic>
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -47,7 +48,11 @@ std::filesystem::path checked_output(const std::string& raw,
     const auto output = parent / requested.filename();
     if (!path_within(output, canonical_root))
         throw std::invalid_argument("output_path is outside the configured output root");
-    if (std::filesystem::exists(output))
+    std::error_code status_error;
+    const auto output_status = std::filesystem::symlink_status(output, status_error);
+    if (status_error && status_error != std::errc::no_such_file_or_directory)
+        throw std::invalid_argument("unable to inspect output_path safely");
+    if (!status_error && output_status.type() != std::filesystem::file_type::not_found)
         throw std::invalid_argument("output_path already exists; refusing to overwrite");
     if (requested.filename().empty() || requested.filename() == "." || requested.filename() == "..")
         throw std::invalid_argument("output_path must name a file");
@@ -126,6 +131,16 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
             return engine::ToolResult::fail("input_path and output_path strings are required");
         const auto input = checked_input(inputs["input_path"].get<std::string>(), spec_.input_roots);
         const auto output = checked_output(inputs["output_path"].get<std::string>(), spec_.output_root);
+        static std::atomic<std::uint64_t> staging_sequence{0};
+        const auto staging = output.parent_path() /
+            (output.stem().string() + ".moli-" + std::to_string(::getpid()) + "-" +
+             std::to_string(staging_sequence.fetch_add(1)) + output.extension().string());
+        std::error_code staging_status_error;
+        const auto initial_staging_status = std::filesystem::symlink_status(staging, staging_status_error);
+        if ((staging_status_error && staging_status_error != std::errc::no_such_file_or_directory) ||
+            (!staging_status_error && initial_staging_status.type() != std::filesystem::file_type::not_found))
+            return engine::ToolResult::fail("unable to reserve a unique backend staging path");
+        auto discard_staging = [&] { (void)::unlink(staging.c_str()); };
         process::Request request;
         request.executable_id = spec_.command_id;
         request.timeout = spec_.timeout;
@@ -136,7 +151,7 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         }
         if (!spec_.output_flag.empty()) {
             request.arguments.push_back(spec_.output_flag);
-            request.arguments.push_back(output.string());
+            request.arguments.push_back(staging.string());
         }
         if (inputs.contains("options")) {
             if (!inputs["options"].is_object())
@@ -153,15 +168,29 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
             }
         }
         const auto result = runner_.run(request, context.cancellation);
-        if (!result.launched || result.timed_out || result.cancelled || result.exit_code != 0)
+        if (!result.launched || result.timed_out || result.cancelled || result.exit_code != 0) {
+            discard_staging();
             return engine::ToolResult::fail(result.error.empty()
                 ? "backend failed (exit=" + std::to_string(result.exit_code) + ")" : result.error);
-        if (!std::filesystem::is_regular_file(output) || std::filesystem::file_size(output) == 0)
-            return engine::ToolResult::fail("backend returned success without producing a non-empty output file");
+        }
+        std::error_code artifact_error;
+        const auto artifact_status = std::filesystem::symlink_status(staging, artifact_error);
+        if (artifact_error || artifact_status.type() != std::filesystem::file_type::regular ||
+            std::filesystem::file_size(staging, artifact_error) == 0 || artifact_error) {
+            discard_staging();
+            return engine::ToolResult::fail("backend returned success without producing a regular non-empty output file");
+        }
+        const auto output_bytes = std::filesystem::file_size(staging);
+        // Same-filesystem hard-link publication fails if another actor created the destination.
+        if (::link(staging.c_str(), output.c_str()) != 0) {
+            discard_staging();
+            return engine::ToolResult::fail("unable to publish backend output without replacement");
+        }
+        discard_staging();
         return engine::ToolResult::ok({
             {"worker", spec_.codename}, {"backend_command", spec_.command_id},
             {"input_path", input.string()}, {"output_path", output.string()},
-            {"output_bytes", std::filesystem::file_size(output)}, {"backend_output", result.output}
+            {"output_bytes", output_bytes}, {"backend_output", result.output}
         });
     } catch (const std::exception& error) {
         return engine::ToolResult::fail(error.what());
