@@ -31,7 +31,7 @@ The command-backed workers are executable adapters, not bundled implementations 
 
 SCRIBE accepts ordered `segments` with `start_seconds`, `end_seconds`, and `text`, plus a simple `.srt` `output_name`. It writes a private staging file and publishes without replacing an existing output.
 
-SAGE asks the configured llama.cpp process for JSON steps. The planner rejects malformed plans, duplicate step IDs, unknown tools, empty plans, and retry counts outside 1–3. Engine-side tool schema validation remains authoritative; a language model is never trusted to bypass it.
+SAGE asks the configured llama.cpp process for JSON steps and propagates the engine's cancellation token into that process. Cancellation is checked before launch and enforced by the process runner during inference. The planner rejects malformed plans, duplicate step IDs, unknown tools, empty plans, and retry counts outside 1–3. Engine-side tool schema validation remains authoritative; a language model is never trusted to bypass it.
 
 ## Example process policy
 
