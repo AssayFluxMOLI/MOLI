@@ -43,6 +43,8 @@ itself an installed worker; only concrete plugins registered in `ToolRegistry` c
   environment, execution timeout, cancellation, and bounded combined stdout/stderr capture.
 - **ORBIT:** probes and validates an ordered list of source clips, verifies source ranges,
   and emits an OpenTimelineIO-compatible `Timeline.1` document with a video track.
+- **WAVE:** trims, gain-adjusts, delays and mixes up to 32 audio sources into a validated
+  AAC/M4A artifact. The resulting audio can be passed into FORGE as a separate job step.
 - **LENS:** runs FFprobe against an input file under configured input roots and returns
   parsed stream/container metadata.
 - **FORGE:** accepts either a bounded single-source trim or an ordered clip list (including
@@ -64,10 +66,10 @@ during a render. Applications running multiple Engine instances should share one
 `MemoryAdmissionController` through `EngineOptions` to avoid independent admission
 budgets. Device-specific profiling and stress tests remain necessary.
 
-ORBIT, LENS and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT
-currently emits one sequential video track: transitions, overlapping layers, audio tracks,
+ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT
+currently emits one sequential video track: transitions, overlapping layers, timeline-native audio tracks,
 effects, keyframes, project persistence and native OTIO library round-tripping are not yet
-implemented. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge
+implemented. WAVE currently creates a separate mixed audio artifact; it is not a timeline-native audio editor. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge
 cases and broader media compatibility still need fixture coverage. PIXEL, WAVE, VOX,
 SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain catalogued roles
 awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and

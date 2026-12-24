@@ -416,6 +416,9 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
             return engine::ToolResult::fail("Each audio track requires numeric start_seconds and duration_seconds");
         const double start = track["start_seconds"].get<double>();
         const double duration = track["duration_seconds"].get<double>();
+        if ((track.contains("gain_db") && !track["gain_db"].is_number()) ||
+            (track.contains("delay_ms") && !track["delay_ms"].is_number_integer()))
+            return engine::ToolResult::fail("gain_db must be numeric and delay_ms must be an integer");
         const double gain = track.value("gain_db", 0.0);
         const int delay = track.value("delay_ms", 0);
         if (!std::isfinite(start) || !std::isfinite(duration) || !std::isfinite(gain) ||
@@ -428,8 +431,6 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
         if (!has_audio_stream(metadata) || duration_of(metadata) <= 0.0 ||
             start + duration > duration_of(metadata) + 0.05)
             return engine::ToolResult::fail("An audio track has no audio stream or exceeds its source duration");
-        process::Request input_probe;
-        (void)input_probe;
         sources.push_back(source);
         filter << "[" << i << ":a:0]atrim=start=" << decimal(start)
                << ":duration=" << decimal(duration)
