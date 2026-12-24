@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 from sample_memory_telemetry import atomic_write_window, read_memory_sample
+from granite_infer import parse_request
 
 
 class GraniteTelemetrySamplerTests(unittest.TestCase):
@@ -48,6 +49,9 @@ class GraniteTelemetrySamplerTests(unittest.TestCase):
         data = json.loads(output.read_text(encoding="utf-8"))
         self.assertEqual(data["past_values"], rows)
         self.assertEqual(data["sampling_interval_seconds"], 1.0)
+        contract = {"features": ["total_bytes", "available_bytes", "process_bytes"],
+                    "context": 2, "channels": 3, "horizon": 1}
+        self.assertEqual(parse_request(output.read_bytes(), contract).shape, (1, 2, 3))
         self.assertFalse(any(p.name.startswith(".granite-window-") for p in output.parent.iterdir()))
 
 
