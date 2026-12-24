@@ -65,6 +65,15 @@ class JobPlanner {
 public:
     virtual ~JobPlanner() = default;
     virtual JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools) = 0;
+    // Backward-compatible cancellation-aware entry point for planners. Existing
+    // planners inherit the preflight cancellation check; long-running planners
+    // should override this overload and pass the token into their backend.
+    virtual JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools,
+                                std::stop_token cancellation) {
+        if (cancellation.stop_requested())
+            throw std::runtime_error("Job planning cancelled");
+        return create_plan(job, tools);
+    }
 };
 enum class StepStatus { pending, running, succeeded, failed, skipped };
 struct StepReport {
