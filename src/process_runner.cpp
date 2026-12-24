@@ -152,6 +152,7 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
     bool pipe_eof = false;
     bool termination_sent = false;
     int wait_status = 0;
+    bool wait_status_valid = false;
     char buffer[8192];
 
     while (!child_exited || !pipe_eof) {
@@ -170,12 +171,17 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
 
         if (!child_exited) {
             const pid_t waited = ::waitpid(child, &wait_status, WNOHANG);
-            if (waited == child) child_exited = true;
-            else if (waited < 0 && errno != EINTR) {
-                result.error = std::string("Unable to collect process status: ") + std::strerror(errno);
+            if (waited == child) {
+                child_exited = true;
+                wait_status_valid = true;
+            } else if (waited < 0 && errno != EINTR) {
+                // A failed waitpid does not produce a valid wait status. In
+                // particular, never interpret the zero-initialized status as
+                // a successful exit (WIFEXITED(0) is true on POSIX).
+                const int wait_error = errno;
+                result.error = std::string("Unable to collect process status: ") + std::strerror(wait_error);
                 (void)::kill(-child, SIGKILL);
                 (void)::kill(child, SIGKILL);
-                (void)::waitpid(child, &wait_status, 0);
                 child_exited = true;
             }
         }
@@ -201,8 +207,8 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
     }
     close_fd(read_fd);
 
-    if (WIFEXITED(wait_status)) result.exit_code = WEXITSTATUS(wait_status);
-    else if (WIFSIGNALED(wait_status)) result.termination_signal = WTERMSIG(wait_status);
+    if (wait_status_valid && WIFEXITED(wait_status)) result.exit_code = WEXITSTATUS(wait_status);
+    else if (wait_status_valid && WIFSIGNALED(wait_status)) result.termination_signal = WTERMSIG(wait_status);
     if (result.timed_out) result.error = "Process exceeded its execution timeout";
     else if (result.cancelled) result.error = "Process was cancelled";
     else if (result.exit_code != 0 && result.error.empty())
