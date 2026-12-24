@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from granite_infer import load_contract, parse_request
+from granite_infer import load_contract, parse_request, write_output
 
 
 class GraniteInferenceContractTests(unittest.TestCase):
@@ -67,6 +67,14 @@ class GraniteInferenceContractTests(unittest.TestCase):
             request["past_values"][0][0] = bad
             with self.subTest(value=bad), self.assertRaises(ValueError):
                 parse_request(json.dumps(request).encode(), contract)
+
+    def test_output_file_is_private_and_never_overwritten(self):
+        destination = self.root / "forecast.json"
+        write_output(destination, {"features": self.features, "forecast": [[1.0, 2.0, 3.0]]})
+        self.assertEqual(destination.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(json.loads(destination.read_text(encoding="utf-8"))["forecast"], [[1.0, 2.0, 3.0]])
+        with self.assertRaises(FileExistsError):
+            write_output(destination, {"forecast": []})
 
     def test_rejects_wrong_context_length(self):
         contract = load_contract(self.manifest, self.model)
