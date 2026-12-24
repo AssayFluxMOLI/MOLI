@@ -56,12 +56,12 @@ bool validate_schema(const Payload& schema, const Payload& value,
         }
     }
     if (value.is_array()) {
-        if (schema.contains("minItems") && schema["minItems"].is_number_unsigned() &&
+        if (schema.contains("minItems") && schema["minItems"].is_number_integer() &&
             value.size() < schema["minItems"].get<std::size_t>()) {
             error = path + " has fewer items than permitted";
             return false;
         }
-        if (schema.contains("maxItems") && schema["maxItems"].is_number_unsigned() &&
+        if (schema.contains("maxItems") && schema["maxItems"].is_number_integer() &&
             value.size() > schema["maxItems"].get<std::size_t>()) {
             error = path + " has more items than permitted";
             return false;
