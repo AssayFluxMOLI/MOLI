@@ -8,12 +8,6 @@ on:
       - "tools/models/**"
       - "Assets/Models/GraniteTTM/model.safetensors"
   workflow_dispatch:
-    inputs:
-      feature_names:
-        description: "Exact MemorySnapshot field order: total, available, process bytes"
-        required: true
-        default: "total_bytes,available_bytes,process_bytes"
-        type: string
 
 permissions:
   contents: read
@@ -64,10 +58,8 @@ jobs:
           PY
 
       - name: Export and validate ONNX
-        env:
-          FEATURE_NAMES: ${{ inputs.feature_names }}
         run: |
-          python tools/models/export_granite_ttm.py --feature-names "$FEATURE_NAMES"
+          python tools/models/export_granite_ttm.py --feature-names "total_bytes,available_bytes,process_bytes"
           sha256sum Assets/Models/GraniteTTM/model.onnx Assets/Models/GraniteTTM/model.onnx.manifest.json > Assets/Models/GraniteTTM/SHA256SUMS
           cat Assets/Models/GraniteTTM/model.onnx.manifest.json
 
