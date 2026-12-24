@@ -232,6 +232,34 @@ void test_engine_resource_budgets() {
     assert(oversized_output.error.find("output byte budget") != std::string::npos);
 }
 
+
+class CountingPlanner final : public JobPlanner {
+public:
+    explicit CountingPlanner(int& calls) : calls_(calls) {}
+    JobPlan create_plan(const JobRequest&, const ToolRegistry&) override {
+        ++calls_;
+        return JobPlan{{{"step", "known", Payload::object(), 1}}};
+    }
+private:
+    int& calls_;
+};
+
+void test_planning_cancellation() {
+    ToolRegistry registry;
+    registry.add(std::make_shared<EchoTool>("known"));
+    Engine engine(registry);
+    int calls = 0;
+    CountingPlanner planner(calls);
+    std::stop_source cancellation;
+    cancellation.request_stop();
+    const auto result = engine.run(
+        JobRequest{"cancel-planning", "cancel before planning", Payload::object()},
+        planner, cancellation.get_token());
+    assert(!result.success && result.cancelled);
+    assert(result.error == "Job cancelled before planning");
+    assert(calls == 0);
+}
+
 void test_observer_failure_is_isolated() {
     ToolRegistry registry;
     registry.add(std::make_shared<EchoTool>("safe"));
@@ -251,5 +279,6 @@ int main() {
     test_plan_validated_before_execution();
     test_engine_resource_budgets();
     test_observer_failure_is_isolated();
+    test_planning_cancellation();
     return 0;
 }
