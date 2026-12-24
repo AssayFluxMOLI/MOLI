@@ -41,7 +41,14 @@ int main() {
     assert(queue.complete("render"));
     assert(queue.queued() == 0 && queue.running() == 0);
 
-    MemorySnapshot pressure{10000, 1000, 7000, true};
-    assert(!queue.try_start_next(pressure));
+    MemoryAdmissionController controller(governor, [&] { return healthy; });
+    assert(controller.acquire("job-a:render", 4000).allowed);
+    assert(controller.reserved_bytes() == 4000);
+    const auto blocked = controller.acquire("job-b:render", 4000);
+    assert(!blocked.allowed);
+    assert(controller.active_reservations() == 1);
+    assert(controller.release("job-a:render"));
+    assert(controller.reserved_bytes() == 0);
+    assert(!controller.release("job-a:render"));
     return 0;
 }

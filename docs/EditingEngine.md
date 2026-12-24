@@ -1,7 +1,7 @@
 # MOLI Editing Engine
 
-MOLI's editing engine is a C++20 orchestration layer. The engine coordinates registered
-workers; each worker is a `Tool` implementation with a stable codename.
+MOLI's editing engine is a C++20 orchestration layer. It coordinates registered workers;
+each worker is a `Tool` implementation with a stable codename.
 
 ## Worker addressing
 
@@ -12,7 +12,7 @@ The canonical catalog is in `include/moli/engine/workers.hpp`.
 | Codename | Responsibility | Intended backend |
 |---|---|---|
 | ORBIT | Timeline and project orchestration | OpenTimelineIO |
-| LENS | Media probing, decode and encode | FFmpeg |
+| LENS | Media probing and metadata inspection | FFmpeg / FFprobe |
 | PIXEL | Image processing and frame transforms | OpenCV |
 | WAVE | Audio processing and mixing | FFmpeg |
 | VOX | Speech recognition and transcription | whisper.cpp |
@@ -24,40 +24,45 @@ The canonical catalog is in `include/moli/engine/workers.hpp`.
 | UPSCALE | Super-resolution and restoration | Real-ESRGAN |
 | CHROMA | Color correction and grading | OpenCV / FFmpeg |
 | DENOISE | Audio and image denoising | RNNoise / OpenCV |
-| FORGE | Final render, mux and export validation | FFmpeg |
+| FORGE | MP4 trim/render and export validation | FFmpeg |
 
-These are worker identities and backend assignments, not assertions that all backend
-adapters are already implemented or available on the host. A worker becomes callable only
-after its concrete plugin is registered in `ToolRegistry`.
+The registry rejects duplicate implementation names and codenames. A catalog entry is not
+itself an installed worker; only concrete plugins registered in `ToolRegistry` can run.
 
-## Execution contract
+## Implemented execution components
 
-1. The planner creates a sequence of steps addressed by worker codename.
-2. The engine validates every step and worker before executing the first step.
-3. Each worker receives the job, step inputs, prior step outputs and cancellation token.
-4. Outputs are recorded under step ID and become available to subsequent workers.
-5. A failed step stops downstream steps; retries are bounded by `max_attempts`.
-6. Events are emitted for UI progress. Event-handler exceptions are isolated.
+- **Engine:** validates plans before execution, dispatches workers by name/codename,
+  propagates cancellation, retries bounded failures, emits events and passes both all
+  prior outputs and the immediately preceding step output in execution order.
+- **Memory admission:** each worker attempt obtains a RAM permit before execution.
+  A shared `MemoryAdmissionController` tracks active reservations across Engine instances
+  when the same controller is supplied through `EngineOptions`. Missing telemetry fails
+  closed. Default estimates are 64 MiB; LENS requests 128 MiB and FORGE requests 512 MiB.
+- **Process runner:** uses absolute executable paths from a command-ID allowlist and
+  `posix_spawn` argument arrays; it does not invoke a shell. It applies a fixed minimal
+  environment, execution timeout, cancellation, and bounded combined stdout/stderr capture.
+- **LENS:** runs FFprobe against an input file under configured input roots and returns
+  parsed stream/container metadata.
+- **FORGE:** accepts a bounded trim range, renders MP4 with fixed encoding options into a
+  configured output root, then probes the output and checks that it is a non-empty video
+  artifact. Existing output files are not overwritten.
 
-Register a worker with a concrete class implementing `Tool::name()`,
-`Tool::codename()` and `Tool::execute()`. The registry rejects
-duplicate names and codenames. Do not implement workers by passing arbitrary shell strings;
-external-process adapters must use executable allowlists, argument arrays, bounded output,
-timeouts, cancellation and validated artifact paths.
+## Important limitations
 
-## Memory and safety
+The process runner is not an OS security sandbox. It does not yet provide seccomp,
+namespace isolation, filesystem syscall confinement, CPU/memory cgroups, or a hardened
+untrusted-code execution environment. Media parsing still invokes native third-party
+binaries and should be isolated further before processing hostile files in a high-assurance
+environment.
 
-The memory governor currently provides Linux memory telemetry and a priority queue with
-reservation accounting. It is not yet a hard real-time admission gate inside every Engine
-step. Production integration must connect scheduling permits to worker invocation, refresh
-telemetry during long-running jobs, account for GPU/accelerator memory, and support
-cooperative pause/cancel. Memory estimates are advisory unless a worker enforces its own
-bounded allocation strategy.
+Memory permits are estimates based on host RAM telemetry. They do not measure GPU/VRAM,
+do not enforce hard per-process memory limits, and do not dynamically resize reservations
+during a render. Applications running multiple Engine instances should share one
+`MemoryAdmissionController` through `EngineOptions` to avoid independent admission
+budgets. Device-specific profiling and stress tests remain necessary.
 
-## Current readiness boundary
-
-The orchestration API, codename registry, sequential hand-off, retry/cancel events and
-memory-queue primitives are implemented. Real FFmpeg/OpenCV/AI worker plugins, artifact
-lifecycle/checksum validation, GPU resource governance and end-to-end editor workflows
-remain separate integration work. Do not mark the editor engine production-ready until
-those adapters and device-level tests pass.
+Only LENS and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT,
+PIXEL, WAVE, VOX, SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain
+catalogued roles awaiting their own adapters. Full timeline editing, audio-only rendering,
+GPU acceleration, artifact checksums, crash recovery and editor UI integration remain
+pending. This is not yet a production-ready full video editor engine.

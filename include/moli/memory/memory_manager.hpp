@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -60,6 +62,26 @@ private:
     Policy policy_;
 };
 
+[[nodiscard]] MemorySnapshot read_system_memory() noexcept;
+
+class MemoryAdmissionController {
+public:
+    using SnapshotProvider = std::function<MemorySnapshot()>;
+    explicit MemoryAdmissionController(MemoryGovernor governor = MemoryGovernor{},
+                                       SnapshotProvider probe = read_system_memory);
+    [[nodiscard]] Admission acquire(const std::string& reservation_id,
+                                    std::uint64_t requested_bytes);
+    bool release(const std::string& reservation_id) noexcept;
+    [[nodiscard]] std::uint64_t reserved_bytes() const;
+    [[nodiscard]] std::size_t active_reservations() const;
+private:
+    MemoryGovernor governor_;
+    SnapshotProvider probe_;
+    mutable std::mutex mutex_;
+    std::map<std::string, std::uint64_t> reservations_;
+    std::uint64_t reserved_bytes_{0};
+};
+
 class WorkQueue {
 public:
     explicit WorkQueue(MemoryGovernor governor = MemoryGovernor{});
@@ -80,5 +102,4 @@ private:
     std::uint64_t next_sequence_{0};
 };
 
-[[nodiscard]] MemorySnapshot read_system_memory() noexcept;
 } // namespace moli::memory

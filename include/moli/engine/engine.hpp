@@ -89,6 +89,7 @@ struct JobResult {
 struct EngineOptions {
     memory::Policy memory_policy{};
     std::function<memory::MemorySnapshot()> memory_probe{memory::read_system_memory};
+    std::shared_ptr<memory::MemoryAdmissionController> admission_controller;
 };
 
 class Engine {
@@ -99,8 +100,7 @@ public:
 private:
     const ToolRegistry& tools_;
     EventHandler events_;
-    memory::MemoryGovernor memory_governor_;
-    std::function<memory::MemorySnapshot()> memory_probe_;
+    std::shared_ptr<memory::MemoryAdmissionController> admission_controller_;
     void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&) const noexcept;
 };
 } // namespace moli::engine

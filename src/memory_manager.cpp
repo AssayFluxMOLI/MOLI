@@ -66,6 +66,46 @@ Admission MemoryGovernor::assess(const MemorySnapshot& s, std::uint64_t requeste
 std::size_t MemoryGovernor::concurrency_limit(const MemorySnapshot& s) const noexcept {
     return classify(s) == Pressure::normal ? policy_.max_concurrent_jobs : 1;
 }
+
+MemoryAdmissionController::MemoryAdmissionController(MemoryGovernor governor, SnapshotProvider probe)
+    : governor_(std::move(governor)), probe_(probe ? std::move(probe) : SnapshotProvider{read_system_memory}) {}
+
+Admission MemoryAdmissionController::acquire(const std::string& id, std::uint64_t requested) {
+    Admission denied;
+    if (id.empty() || requested == 0) {
+        denied.reason = "Reservation ID and requested memory must be non-empty";
+        return denied;
+    }
+    MemorySnapshot snapshot;
+    try { snapshot = probe_(); } catch (...) { snapshot = {}; }
+    std::lock_guard lock(mutex_);
+    if (reservations_.contains(id)) {
+        denied.reason = "Duplicate active memory reservation: " + id;
+        return denied;
+    }
+    auto admission = governor_.assess(snapshot, requested, reserved_bytes_);
+    if (!admission.allowed) return admission;
+    reservations_.emplace(id, requested);
+    reserved_bytes_ = saturating_add(reserved_bytes_, requested);
+    return admission;
+}
+bool MemoryAdmissionController::release(const std::string& id) noexcept {
+    std::lock_guard lock(mutex_);
+    const auto it = reservations_.find(id);
+    if (it == reservations_.end()) return false;
+    reserved_bytes_ -= it->second;
+    reservations_.erase(it);
+    return true;
+}
+std::uint64_t MemoryAdmissionController::reserved_bytes() const {
+    std::lock_guard lock(mutex_);
+    return reserved_bytes_;
+}
+std::size_t MemoryAdmissionController::active_reservations() const {
+    std::lock_guard lock(mutex_);
+    return reservations_.size();
+}
+
 WorkQueue::WorkQueue(MemoryGovernor governor) : governor_(std::move(governor)) {}
 bool WorkQueue::enqueue(WorkItem item) {
     if (item.id.empty() || item.tool.empty() || item.estimated_memory_bytes == 0) return false;

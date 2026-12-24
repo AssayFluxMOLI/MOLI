@@ -4,6 +4,13 @@
 #include <utility>
 
 namespace moli::engine {
+namespace {
+struct PermitGuard {
+    std::shared_ptr<memory::MemoryAdmissionController> controller;
+    std::string id;
+    ~PermitGuard() { if (controller) (void)controller->release(id); }
+};
+}
 ToolResult ToolResult::ok(Payload outputs) { return ToolResult{true, std::move(outputs), {}}; }
 ToolResult ToolResult::fail(std::string error) { return ToolResult{false, Payload::object(), std::move(error)}; }
 
@@ -38,9 +45,9 @@ std::vector<ToolDescriptor> ToolRegistry::describe() const {
 }
 Engine::Engine(const ToolRegistry& tools, EventHandler events, EngineOptions options)
     : tools_(tools), events_(std::move(events)),
-      memory_governor_(options.memory_policy),
-      memory_probe_(options.memory_probe ? std::move(options.memory_probe)
-                                         : std::function<memory::MemorySnapshot()>{memory::read_system_memory}) {}
+      admission_controller_(options.admission_controller ? std::move(options.admission_controller)
+          : std::make_shared<memory::MemoryAdmissionController>(
+                memory::MemoryGovernor(options.memory_policy), std::move(options.memory_probe))) {}
 void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
                   std::size_t attempt, const std::string& message) const noexcept {
     if (!events_) return;
@@ -83,19 +90,20 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
             result.error = "Job cancelled"; return result;
         }
         const auto tool = tools_.find(step.tool);
-        report.status = StepStatus::running; emit(job, step, StepStatus::running, 0, "Worker started");
+        report.status = StepStatus::running; emit(job, step, StepStatus::running, 0, "Waiting for memory admission");
         bool completed = false;
         for (std::size_t attempt = 1; attempt <= step.max_attempts; ++attempt) {
             if (cancellation.stop_requested()) { result.cancelled = true; report.error = "Job cancelled during worker execution"; break; }
-            memory::MemorySnapshot snapshot;
-            try { snapshot = memory_probe_(); }
-            catch (...) { snapshot = {}; }
-            const auto admission = memory_governor_.assess(snapshot, tool->estimated_memory_bytes(step.inputs));
+            const auto reservation_id = job.id + ":" + step.id + ":" + std::to_string(attempt);
+            const auto admission = admission_controller_->acquire(
+                reservation_id, tool->estimated_memory_bytes(step.inputs));
             if (!admission.allowed) {
                 report.error = "Resource admission denied: " + admission.reason;
                 break;
             }
+            PermitGuard permit{admission_controller_, reservation_id};
             report.attempts = attempt;
+            emit(job, step, StepStatus::running, attempt, "Memory permit acquired; worker started");
             try {
                 const Payload* previous_output = previous_step_id.empty()
                     ? nullptr : &result.outputs.at(previous_step_id);
