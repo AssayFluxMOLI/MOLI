@@ -203,9 +203,12 @@ engine::Payload ForgeWorker::input_schema() const {
         {"type", "array"}, {"minItems", 1}, {"maxItems", 128},
         {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}
     };
+    schema["properties"]["timeline_step_id"] = {{"type", "string"}};
+    schema["properties"]["audio_mix_step_id"] = {{"type", "string"}};
     schema["anyOf"] = engine::Payload::array({
         engine::Payload{{"required", {"input_path", "start_seconds", "duration_seconds"}}},
-        engine::Payload{{"required", {"clips"}}}
+        engine::Payload{{"required", {"clips"}}},
+        engine::Payload{{"required", {"timeline_step_id"}}}
     });
     return schema;
 }
@@ -389,7 +392,14 @@ engine::Payload WaveWorker::input_schema() const {
     schema["properties"]["output_path"] = {{"type", "string"}, {"format", "absolute-m4a-path"}};
     schema["properties"]["tracks"] = {
         {"type", "array"}, {"minItems", 1}, {"maxItems", 32},
-        {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}
+        {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}},
+            {"properties", {
+                {"input_path", {{"type", "string"}, {"format", "absolute-path"}}},
+                {"start_seconds", {{"type", "number"}, {"minimum", 0}}},
+                {"duration_seconds", {{"type", "number"}, {"exclusiveMinimum", 0}, {"maximum", 86400}}},
+                {"gain_db", {{"type", "number"}, {"minimum", -60}, {"maximum", 12}}},
+                {"delay_ms", {{"type", "integer"}, {"minimum", 0}, {"maximum", 60000}}}
+            }}}
     };
     return schema;
 }
