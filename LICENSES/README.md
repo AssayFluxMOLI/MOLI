@@ -1,8 +1,8 @@
 # MOLI UPSTREAM LICENSES AND NOTICES
 
-This directory contains verbatim copies of the project-level license texts and upstream notices for all 25 vendored projects. The copies are grouped by alphabetical MOLI identifier. Original license and notice files remain in their upstream source directories.
+This directory contains verbatim project-level license texts and upstream notices for all 25 vendored projects. Copies are grouped by the alphabetical MOLI identifier. Original license and notice files remain in their upstream source directories.
 
-| MOLI NUMBER | PROJECT | ORIGINAL UPSTREAM DIRECTORY |
+| MOLI NUMBER | PROJECT | ORIGINAL SOURCE DIRECTORY |
 |---|---|---|
 | MOLI 01 | CLI11 | `upstream/01` |
 | MOLI 02 | FAISS | `upstream/02` |
@@ -30,12 +30,10 @@ This directory contains verbatim copies of the project-level license texts and u
 | MOLI 24 | WHISPER.CPP | `upstream/25` |
 | MOLI 25 | XNNPACK | `upstream/19` |
 
-The consolidated [UPSTREAM_LICENSES.md](UPSTREAM_LICENSES.md) contains the primary license texts for all 25 projects, including FFmpeg's LGPL and GPL license variants. The per-project folders in this directory retain the separately copied upstream license files and notices.
-
 ## IMPORTANT
 
 - License texts are reproduced without intentional modification. Preserve all copyright notices, conditions, and disclaimers.
-- Some projects provide multiple build configurations or optional components under different terms. In particular, review every FFmpeg COPYING file before enabling optional GPL components.
-- Project-level licenses do not necessarily enumerate every license for transitive dependencies, bundled assets, or individual source files. Preserve and consult original upstream license, notice, and third-party directories inside each snapshot.
+- FFmpeg includes LGPL and optional GPL components. Review every applicable COPYING file and build configuration before enabling optional GPL components or redistributing binaries.
+- Project-level licenses and notices may not enumerate every transitive dependency, bundled asset, generated file, or file-specific exception. Retain and consult the original upstream license, notice, and third-party directories inside each `upstream/` snapshot.
 - This collection is not a single license for MOLI and does not relicense upstream software or AssayFlux code. Each component remains governed by its own applicable terms.
-- MOLI numbering is an alphabetical catalogue index; upstream directories are intentionally unchanged.
+- MOLI numbering is an alphabetical index only; the original upstream directory mapping is intentionally preserved.
