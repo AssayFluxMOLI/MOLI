@@ -1,11 +1,25 @@
+*.swp
+*.pyc
+build*
+dist*
+*.egg-info
+.coverage
+coverage.info
+.DS_store
+htmlcov
 .vscode/
-.DS_Store
-__pycache__/
-*-checkpoint.ipynb
-.venv
-*.egg*
-build/*
-_C.*
-outputs/*
-checkpoints/*.pt
-demo/backend/checkpoints/*.pt
+xcuserdata/
+.venv/
+.cache
+
+# Pycharm metadata
+.idea/
+
+# These files are generated, don't put them into source control
+docs/api
+docs/_build
+.tox
+cpp_cov_html/
+lcov_html_report/
+*.so
+*.pyd

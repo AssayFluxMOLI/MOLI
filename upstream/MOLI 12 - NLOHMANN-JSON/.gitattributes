@@ -1,1 +1,3 @@
-*.otio linguist-language=JSON
+# generated files are collapsed in diffs and excluded from language statistics
+single_include/** linguist-generated
+nlohmann_json.natvis linguist-generated

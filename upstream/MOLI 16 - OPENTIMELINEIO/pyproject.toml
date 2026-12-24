@@ -1,6 +1,13 @@
 [build-system]
 requires = [
-    "setuptools>=61.0",  
-    "torch>=2.5.1",
-    ]
+    "setuptools",
+    "wheel",
+    "cmake>=3.12",
+]
 build-backend = "setuptools.build_meta"
+
+[tool.cibuildwheel.linux]
+archs = ["x86_64", "aarch64"]
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
