@@ -1,0 +1,7 @@
+EXPORTS
+   GetProvider
+   CreateEpFactories
+   ReleaseEpFactory
+   OrtCudaDecodeActiveRowsRunConfigKey
+   OrtCudaMoeSetDeviceElasticReclaimBytes
+   OrtCudaMoeTrySetDeviceElasticReclaimBytes

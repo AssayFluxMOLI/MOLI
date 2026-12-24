@@ -1,0 +1,16 @@
+diff --git a/third_party/emdawnwebgpu/pkg/webgpu/src/library_webgpu.js b/third_party/emdawnwebgpu/pkg/webgpu/src/library_webgpu.js
+--- a/third_party/emdawnwebgpu/pkg/webgpu/src/library_webgpu.js
++++ b/third_party/emdawnwebgpu/pkg/webgpu/src/library_webgpu.js
+@@ -967,6 +967,12 @@
+             stackRestore(sp);
+         };
+
++      // Polyfill `device.AdapterInfo` if not present (Safari v26.0).
++      // See https://bugs.webkit.org/show_bug.cgi?id=301878
++      if (!('adapterInfo' in device)) {
++        device.adapterInfo = adapter.info;
++      }
++
+         _emwgpuOnRequestDeviceCompleted(futureId, {{{ gpu.RequestDeviceStatus.Success }}},
+           {{{ gpu.passAsPointer('devicePtr') }}}, {{{ gpu.NULLPTR }}});
+       });

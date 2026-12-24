@@ -1,0 +1,17 @@
+numpy==2.2.6; python_version < "3.11"
+numpy==2.4.2; python_version >= "3.11"
+mypy
+pytest
+setuptools>=68.2.2
+wheel
+protobuf==6.33.6
+sympy==1.14
+flatbuffers
+psutil
+onnxscript==0.6.2
+onnx-ir==0.1.16
+jinja2
+markupsafe
+onnx==1.23.2
+# ml_dtypes 0.7.0 changed float->intN cast semantics, breaking the materialized ONNX Cast node-test outputs.
+ml_dtypes==0.6.0

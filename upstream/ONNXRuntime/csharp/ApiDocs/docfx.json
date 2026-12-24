@@ -1,0 +1,88 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "files": [
+            "src/Microsoft.ML.OnnxRuntime/Microsoft.ML.OnnxRuntime.csproj"
+          ],
+          "src": "../"
+        }
+      ],
+      "dest": "api",
+      "disableGitFeatures": false,
+      "disableDefaultFilter": false,
+      "noRestore": true,
+      "properties": {
+        "AllowUnsafeBlocks": "true",
+        "TargetFramework": "net8.0",
+        "Nullable": "enable",
+        "LangVersion": "8.0",
+        "IncludeMobileTargets": "false",
+        "EnableTrainingApis": "true"
+      },
+      "filter": "filterConfig.yml"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "api/**.yml",
+          "api/**.html",
+          "api/index.md",
+          "api/**/index.md"
+        ]
+      },
+      {
+        "files": [
+          "toc.yml\",",
+          "toc.yml",
+          "*.md",
+          "api/toc.yml"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "logo.svg",
+          "favicon.ico"
+        ]
+      }
+    ],
+    "overwrite": [
+      {
+        "files": [
+          "api/**.md"
+        ],
+        "exclude": [
+          "obj/**",
+          "csharp/**"
+        ]
+      }
+    ],
+    "dest": "csharp",
+    "globalMetadata": {
+      "_appName": "ONNX Runtime",
+      "_appTitle": "ONNX Runtime",
+      "_appLogoPath": "logo.svg",
+      "_appFaviconPath": "favicon.ico",
+      "_appFooter": "<a href=\"#top\">Back to top</a>",
+      "_enableSearch": true
+    },
+    "globalMetadataFiles": [],
+    "fileMetadataFiles": [],
+    "template": [
+      "default",
+      "modern",
+      "template"
+    ],
+    "postProcessors": [],
+    "markdownEngineName": "markdig",
+    "noLangKeyword": false,
+    "keepFileLink": false,
+    "cleanupCacheHistory": false,
+    "disableGitFeatures": false
+  }
+}
