@@ -89,8 +89,9 @@ std::string timestamp_srt(double seconds) {
 
 CommandWorker::CommandWorker(process::Runner runner, CommandWorkerSpec spec)
     : runner_(std::move(runner)), spec_(std::move(spec)) {
-    if (spec_.name.empty() || spec_.codename.empty() || spec_.command_id.empty())
-        throw std::invalid_argument("command worker name, codename and command_id are required");
+    if (spec_.name.empty() || spec_.codename.empty() || spec_.command_id.empty() ||
+        spec_.input_flag.empty() || spec_.output_flag.empty())
+        throw std::invalid_argument("command worker name, codename, command_id, input_flag and output_flag are required");
     if (spec_.input_roots.empty() || spec_.output_root.empty())
         throw std::invalid_argument("command worker input_roots and output_root are required");
     if (spec_.timeout.count() <= 0 || spec_.estimated_memory_bytes == 0)
