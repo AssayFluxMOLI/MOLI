@@ -1,0 +1,7 @@
+# Reproducible CPU export environment (Python 3.11)
+granite-tsfm==0.2.27
+torch==2.6.0
+numpy==1.26.4
+safetensors==0.5.3
+onnx==1.17.0
+onnxruntime==1.20.1
