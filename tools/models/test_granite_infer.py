@@ -22,6 +22,9 @@ class GraniteInferenceContractTests(unittest.TestCase):
 
     def write_manifest(self, **overrides):
         data = {
+            "model": "IBM Granite Time-Series TTM-R2",
+            "source_revision": "5b53f7d55d58e6af41957533437d6a1c86c59b61",
+            "checkpoint_sha256": "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710",
             "onnx_sha256": hashlib.sha256(self.model.read_bytes()).hexdigest(),
             "input": {"name": "past_values", "features": self.features, "context_length": 512, "channels": 3},
             "output": {"name": "prediction_outputs", "forecast_horizon": 96},
@@ -44,6 +47,11 @@ class GraniteInferenceContractTests(unittest.TestCase):
     def test_rejects_manifest_with_non_moli_channels(self):
         self.write_manifest(input={"name": "past_values", "features": ["cpu_percent", "memory_percent", "queue_depth"], "context_length": 512, "channels": 3})
         with self.assertRaisesRegex(ValueError, "MemorySnapshot order"):
+            load_contract(self.manifest, self.model)
+
+    def test_rejects_unpinned_checkpoint_provenance(self):
+        self.write_manifest(source_revision="untrusted-revision")
+        with self.assertRaisesRegex(ValueError, "source revision"):
             load_contract(self.manifest, self.model)
 
     def test_rejects_unvalidated_manifest(self):
