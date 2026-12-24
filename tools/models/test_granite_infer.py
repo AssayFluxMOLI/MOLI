@@ -2,6 +2,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from granite_infer import advisory_unavailable_response, load_contract, parse_request, write_output
@@ -95,6 +96,13 @@ class GraniteInferenceContractTests(unittest.TestCase):
         self.assertEqual(json.loads(destination.read_text(encoding="utf-8"))["forecast"], [[1.0, 2.0, 3.0]])
         with self.assertRaises(FileExistsError):
             write_output(destination, {"forecast": []})
+
+    def test_failed_output_flush_removes_partial_artifact(self):
+        destination = self.root / "partial.json"
+        with patch("granite_infer.os.fsync", side_effect=OSError("simulated fsync failure")):
+            with self.assertRaisesRegex(OSError, "simulated fsync failure"):
+                write_output(destination, {"forecast": []})
+        self.assertFalse(destination.exists())
 
     def test_rejects_wrong_context_length(self):
         contract = load_contract(self.manifest, self.model)
