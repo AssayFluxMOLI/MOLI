@@ -175,11 +175,29 @@ void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
     try { events_(EngineEvent{job.id, step.id, status, attempt, message}); } catch (...) {}
 }
 JobResult Engine::run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation) const {
-    try { return run(job, planner.create_plan(job, tools_), cancellation); }
-    catch (const std::exception& error) {
-        JobResult result; result.job_id = job.id; result.error = std::string("Planning failed: ") + error.what(); return result;
+    try {
+        if (cancellation.stop_requested()) {
+            JobResult result; result.job_id = job.id; result.cancelled = true;
+            result.error = "Job cancelled before planning"; return result;
+        }
+        auto plan = planner.create_plan(job, tools_, cancellation);
+        if (cancellation.stop_requested()) {
+            JobResult result; result.job_id = job.id; result.cancelled = true;
+            result.error = "Job cancelled during planning"; return result;
+        }
+        return run(job, plan, cancellation);
+    } catch (const std::exception& error) {
+        JobResult result; result.job_id = job.id;
+        result.cancelled = cancellation.stop_requested();
+        result.error = result.cancelled ? "Job cancelled during planning"
+                                        : std::string("Planning failed: ") + error.what();
+        return result;
     } catch (...) {
-        JobResult result; result.job_id = job.id; result.error = "Planning failed with an unknown error"; return result;
+        JobResult result; result.job_id = job.id;
+        result.cancelled = cancellation.stop_requested();
+        result.error = result.cancelled ? "Job cancelled during planning"
+                                        : "Planning failed with an unknown error";
+        return result;
     }
 }
 JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_token cancellation) const {
