@@ -6,6 +6,13 @@
 using namespace moli::memory;
 
 int main() {
+#if defined(__linux__)
+    const auto detected_memory = read_system_memory();
+    assert(detected_memory.valid);
+    assert(detected_memory.total_bytes > 0);
+    assert(detected_memory.available_bytes <= detected_memory.total_bytes);
+#endif
+
     Policy policy;
     policy.reserve_bytes = 100;
     policy.reserve_fraction = 0.10;
