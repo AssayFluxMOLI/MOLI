@@ -1,36 +1,49 @@
 # Granite TTM-R2 — ONNX Runtime Asset
 
-MOLI uses IBM Granite Time-Series TinyTimeMixer (TTM-R2) as an **advisory multivariate resource-telemetry forecaster**. It predicts future telemetry; it does not schedule workers or allocate memory.
+MOLI uses IBM Granite Time-Series TinyTimeMixer (TTM-R2) as an **advisory resource-telemetry forecaster**. It predicts future telemetry; it does not schedule workers or allocate memory.
 
-## Runtime artifact
+## Source checkpoint
 
-Place the validated ONNX export at:
+The original IBM checkpoint is stored at:
 
-`Assets/Models/GraniteTTM/model.onnx`
+`Assets/Models/GraniteTTM/model.safetensors`
 
-The upstream IBM checkpoint is published as Safetensors, not ONNX. Do not rename `.safetensors` to `.onnx`: it must be exported to a real ONNX graph first. A third-party Hugging Face file named `granite-timeseries-ttm-r2.onnx` was found at only 655 bytes and is not accepted as a usable model artifact.
+It is a Safetensors checkpoint, not an ONNX graph. Do not rename the extension. The exporter verifies its SHA-256 against the pinned IBM checkpoint revision before loading it.
 
-- Official IBM model card and checkpoint: https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2
-- Official IBM source repository and export tooling: https://github.com/ibm-granite/granite-tsfm
-- ONNX export reference project: https://github.com/sktime/tsfm-onnx
+- Official model card: https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2
+- Official source repository: https://github.com/ibm-granite/granite-tsfm
+- Pinned model revision: `5b53f7d55d58e6af41957533437d6a1c86c59b61`
 
-## Required artifact metadata
+## Reproducible ONNX export
 
-Before committing `model.onnx`, record:
-- Exact IBM model revision/branch and source checkpoint SHA-256.
-- Exporter and dependency versions, ONNX IR version and opset.
-- Input/output tensor names, dtypes and shapes.
-- Context length, forecast horizon, sampling interval, feature order, units and normalization.
-- ONNX SHA-256 checksum and license notices.
+The development-time exporter is `tools/models/export_granite_ttm.py`. Its dependencies are pinned in `tools/models/requirements-granite-onnx.txt`.
 
-Choose a TTM-R2 configuration appropriate for MOLI's telemetry cadence. Daily-only exports are not suitable for short-interval device memory/CPU telemetry without redesign and validation.
+Run the GitHub Actions workflow:
 
-## Safety and activation
+1. Open **Actions → Granite TTM-R2 ONNX Export**.
+2. Select **Run workflow** on `main`.
+3. Wait for the export, ONNX checker, ONNX Runtime CPU inference and PyTorch-parity checks to pass.
+4. Download the `granite-ttm-r2-onnx` artifact from the successful run.
+5. Place `model.onnx`, `model.onnx.manifest.json` and `SHA256SUMS` in this directory.
 
-- Run ONNX checker and inspect graph inputs/outputs before integration.
-- Compare ONNX output against the source model using golden vectors.
-- Validate accuracy, latency and peak memory on Android and desktop/Linux.
-- Predictions are advisory only. The deterministic C++ controller remains authoritative for memory budgets, admission, worker permissions, queue state, cancellation and recovery.
-- Fall back to deterministic scheduling whenever model loading, inference or validation fails.
+The exporter downloads only the pinned upstream `config.json`; it uses the checkpoint already committed in this repository. It rejects a checkpoint whose SHA-256 differs from the expected IBM artifact.
 
-Do not activate this model until the actual ONNX artifact and all validation evidence are present.
+## Model interface and limitations
+
+The exporter reads the context length, forecast horizon and channel count from the checkpoint configuration and records them in the manifest. The exported graph has a dynamic batch dimension and fixed context/channel dimensions. Do not assume that arbitrary telemetry features, units or sampling intervals are interchangeable. Establish a stable feature order, units, cadence and missing-value policy before feeding telemetry. The present checkpoint must be evaluated on representative MOLI device telemetry before operational use; retraining or fine-tuning may be needed for a genuinely multivariate resource model.
+
+## Required validation and activation
+
+The export is accepted only after:
+
+- ONNX graph structural validation.
+- ONNX Runtime CPU loading and inference.
+- Batch-size 1 and 2 inference.
+- Numerical parity against the source PyTorch model.
+- SHA-256 manifest generation.
+
+Before production activation, also validate latency, peak memory and forecast error on Android and desktop/Linux using representative telemetry and golden vectors. The exporter does not establish operational forecasting accuracy.
+
+Predictions are advisory only. The deterministic C++ controller remains authoritative for memory budgets, admission, worker permissions, queue state, cancellation and recovery. Fall back to deterministic scheduling whenever model loading, inference or validation fails.
+
+The export dependencies are development-time only; MOLI's production inference remains C++ with ONNX Runtime.
