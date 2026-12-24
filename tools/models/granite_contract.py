@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-_FEATURE = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,63}\\Z")
+_FEATURE = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,63}\Z")
 _MAX_FEATURES = 64
 _MAX_INPUT_BYTES = 4096
 
