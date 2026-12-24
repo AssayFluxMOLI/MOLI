@@ -55,6 +55,10 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
         return result;
     }
     std::size_t argument_bytes = executable->second.size() + 1;
+    if (argument_bytes > policy_.maximum_argument_bytes) {
+        result.error = "Executable path exceeds the configured argument size limit";
+        return result;
+    }
     for (const auto& argument : request.arguments) {
         if (contains_nul(argument) ||
             argument.size() > policy_.maximum_argument_bytes ||
