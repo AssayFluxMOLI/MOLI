@@ -4,10 +4,12 @@ option(MOLI_BUILD_TESTS "Build MOLI engine tests" ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/upstream/MOLI 12 - NLOHMANN-JSON/single_include")
 add_library(moli_engine STATIC src/engine.cpp)
 add_library(MOLI::Engine ALIAS moli_engine)
 target_include_directories(moli_engine PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${MOLI_JSON_INCLUDE_DIR}>
   $<INSTALL_INTERFACE:include>)
 target_compile_features(moli_engine PUBLIC cxx_std_20)
 if(MOLI_BUILD_TESTS)

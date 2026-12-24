@@ -2,24 +2,24 @@
 
 **An AssayFlux media-intelligence platform.**
 
-MOLI is being developed as a native C++20 media orchestration system. Its central engine coordinates specialized tools, carries verified outputs between stages, and stops a workflow safely when a required stage fails.
+MOLI is a native C++20 media orchestration system. Its central engine coordinates specialized tools, carries structured JSON outputs between stages, and stops a workflow safely when a required stage fails.
 
 ## Central engine
 
 - include/moli/engine/engine.hpp — public job, plan, tool, registry, event, and result interfaces.
 - src/engine.cpp — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
-- tests/engine_tests.cpp — tests for hand-off, failure stopping, and preflight validation.
+- tests/engine_tests.cpp — tests for hand-off, retry, failure stopping, preflight validation, and observer isolation.
 
 ### Execution model
 
 1. A caller submits a job and a plan, or supplies a JobPlanner implementation to produce the plan.
 2. The engine validates every step and confirms every requested tool is registered before executing anything.
 3. The engine invokes each tool in plan order.
-4. Successful outputs are stored by step ID and made available to all later tools through ToolContext::prior_outputs.
+4. Successful structured outputs are stored by step ID and made available to every later tool through ToolContext::prior_outputs. Original job inputs remain available through ToolContext::job.
 5. Failed steps are retried up to their configured attempt limit. If still unsuccessful, later steps are marked skipped.
-6. Cancellation and lifecycle events are exposed to the host application.
+6. Cancellation and lifecycle events are exposed to the host application. Observer failures cannot interrupt the pipeline.
 
-The planner interface is replaceable: an AI planner can be connected later without coupling model inference to the execution engine. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through ToolRegistry.
+The planner interface is replaceable: an AI planner can be connected without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through ToolRegistry. Tool payloads use the vendored nlohmann/json library so adapters can exchange structured media metadata rather than flat strings.
 
 ### Build and test
 
