@@ -438,8 +438,8 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
         engine::Payload metadata;
         if (!probe_media(runner_, config_, source, metadata, error, context.cancellation))
             return engine::ToolResult::fail(error);
-        if (!has_audio_stream(metadata) || duration_of(metadata) <= 0.0 ||
-            start + duration > duration_of(metadata) + 0.05)
+        if (!has_audio_stream(metadata) || media_duration(metadata) <= 0.0 ||
+            start + duration > media_duration(metadata) + 0.05)
             return engine::ToolResult::fail("An audio track has no audio stream or exceeds its source duration");
         sources.push_back(source);
         filter << "[" << i << ":a:0]atrim=start=" << decimal(start)
@@ -478,7 +478,7 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
     }
     engine::Payload output_metadata;
     if (!probe_media(runner_, config_, output, output_metadata, error, context.cancellation) ||
-        !has_audio_stream(output_metadata) || duration_of(output_metadata) <= 0.0) {
+        !has_audio_stream(output_metadata) || media_duration(output_metadata) <= 0.0) {
         fs::remove(output, ec);
         return engine::ToolResult::fail(error.empty() ? "Mixed audio artifact failed media validation" : error);
     }
@@ -489,7 +489,7 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
     }
     return engine::ToolResult::ok({{"worker", "WAVE"}, {"output_path", output.string()},
         {"size_bytes", bytes}, {"track_count", sources.size()},
-        {"duration_seconds", duration_of(output_metadata)}, {"validated", true},
+        {"duration_seconds", media_duration(output_metadata)}, {"validated", true},
         {"metadata", std::move(output_metadata)}});
 }
 
