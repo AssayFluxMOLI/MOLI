@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 #include "moli/memory/memory_manager.hpp"
 #include <stop_token>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
