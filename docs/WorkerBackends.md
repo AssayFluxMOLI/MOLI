@@ -1,55 +1,87 @@
 # Worker backend integration
 
-MOLI keeps worker identities separate from installed backends. The eight command-backed roles are configured with an allowlisted command ID in `moli::process::Policy`, explicit input/output roots, and backend-specific flags. The command runner does not invoke a shell.
+MOLI separates worker identities from installed backend programs. Command workers use allowlisted absolute executable paths, no shell, explicit input/output roots, bounded arguments, cancellation and timeouts.
 
-## Roles added
+## Registered roles
 
 | Role | Implementation boundary | Backend expectation |
 |---|---|---|
-| PIXEL | `CommandWorker` | OpenCV-based image/frame CLI or a small adapter executable |
-| VOX | `CommandWorker` | whisper.cpp CLI adapter |
+| ORBIT | Native C++ worker plus FFmpeg/OTIO integration | Timeline/project orchestration |
+| LENS | FFprobe-backed worker | Media metadata inspection |
+| WAVE | FFmpeg-backed worker | Audio mixing |
+| FORGE | FFmpeg-backed worker | Video trim/render/concat |
+| PIXEL | `CommandWorker` | OpenCV image/frame adapter |
+| VOX | `CommandWorker` | whisper.cpp adapter |
+| SCRIBE | Native C++ worker | Timestamped transcript-to-SRT writer |
 | VISION | `CommandWorker` | MediaPipe/ONNX inference adapter |
 | TRACK | `CommandWorker` | OpenCV tracking adapter |
 | FLOW | `CommandWorker` | RIFE inference adapter |
 | UPSCALE | `CommandWorker` | Real-ESRGAN adapter |
 | CHROMA | `CommandWorker` | FFmpeg/OpenCV grading adapter |
 | DENOISE | `CommandWorker` | FFmpeg/RNNoise/OpenCV denoise adapter |
-| SCRIBE | Native `ScribeWorker` | Built-in timestamped transcript-to-SRT writer |\n| GRANITE | Optional `CommandWorker` | IBM Granite TTM-R2 ONNX memory-telemetry forecast; advisory only |
-| SAGE | `LlamaPlanner` | llama.cpp `llama-cli` model runner |
+| GRANITE | Optional `CommandWorker` | IBM Granite TTM-R2 ONNX telemetry forecast; advisory only |
+| SAGE | `LlamaPlanner` | llama.cpp `llama-cli` task planner |
 
-The command-backed workers are executable adapters, not bundled implementations of OpenCV, Whisper, MediaPipe, RIFE, Real-ESRGAN, RNNoise, or llama.cpp. GRANITE is optional and is registered only when `BuiltinWorkerConfig::granite` is set; it is not available to SAGE otherwise. The host must install and configure the actual backend and model assets. For backends whose native CLI uses a different output convention, configure a narrow adapter executable that accepts MOLI's configured input/output flags and writes the requested output file.
+The command-backed media roles are executable adapters, not bundled implementations of OpenCV, Whisper, MediaPipe, RIFE, Real-ESRGAN, RNNoise or llama.cpp. The host must install and configure the actual executables and model assets. SAGE is a planner, not a media worker.
 
 ## Configuration and registration
 
-1. Add each backend executable to `process::Policy::executables` using a stable command ID and an absolute executable path.
-2. Construct each `CommandWorkerSpec` with its name, stable codename, command ID, input roots, output root, flags, timeout, memory estimate, and an allowlist of option-name-to-flag mappings.
-3. Create `BuiltinWorkerConfig`, including `ffmpeg`, `timeline`, the eight backend specs, and the SCRIBE output directory.
-4. Call `register_builtin_workers(registry, runner, config)` once before the registry is used. It registers ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE.
-5. Construct `LlamaPlanner` separately and pass it to `Engine::run(job, planner)`. SAGE is a planner, not a media tool.
+1. Add each backend executable to `moli::process::Policy::executables` with a stable command ID and absolute path.
+2. Construct each `CommandWorkerSpec` with its command ID, input roots, output root, flags, timeout, memory estimate and option allowlist.
+3. Configure `BuiltinWorkerConfig` with FFmpeg, timeline, the eight media backend specs and the SCRIBE output directory.
+4. Optionally set `BuiltinWorkerConfig::granite` after the ONNX artifact and minimal Python runtime are installed. The GRANITE worker is registered only when this optional spec is present.
+5. Call `register_builtin_workers(registry, runner, config)` once before using the registry.
+6. Construct `LlamaPlanner` separately and pass it to `Engine::run(job, planner)`. SAGE sees only tools that have actually been registered.
 
-`CommandWorker` accepts `input_path`, `output_path`, and an optional `options` object. Only option keys declared in the worker's configuration are forwarded. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root; the worker refuses overwrite and verifies that the backend actually produced a non-empty regular file. Each invocation receives a unique private `0700` staging directory created atomically with `mkdtemp`; only a verified artifact is hard-linked into the final destination.
+## Granite forecast worker
 
-SCRIBE accepts ordered `segments` with `start_seconds`, `end_seconds`, and `text`, plus a simple `.srt` `output_name`. It writes a private staging file and publishes without replacing an existing output.
+The Granite worker reuses the hardened `CommandWorker` boundary. Configure its process command ID to an allowlisted Python interpreter and its fixed arguments to the absolute script, model and manifest paths. It accepts an input JSON file and writes a forecast JSON artifact using a private, no-overwrite output path.
 
-SAGE asks the configured llama.cpp process for JSON steps and propagates the engine's cancellation token into that process. Cancellation is checked before launch and enforced by the process runner during inference. The planner rejects malformed plans, duplicate step IDs, unknown tools, empty plans, and retry counts outside 1–3. Engine-side tool schema validation remains authoritative; a language model is never trusted to bypass it.
+The input file must contain the exact ordered features `total_bytes,available_bytes,process_bytes` and exactly the context length declared by `model.onnx.manifest.json`. Each row contains finite byte-count values, oldest first. The host application or telemetry sampler must create this rolling window at a fixed cadence; the worker does not collect history itself.
 
-## Example process policy
+Example configuration (adapt paths and resource estimates to the deployment):
 
 ```cpp
-moli::process::Policy policy;
-policy.executables = {
-    {"ffmpeg", "/usr/bin/ffmpeg"},
-    {"ffprobe", "/usr/bin/ffprobe"},
-    {"whisper-adapter", "/opt/moli/bin/whisper-adapter"},
-    {"vision-adapter", "/opt/moli/bin/vision-adapter"},
-    {"rife-adapter", "/opt/moli/bin/rife-adapter"},
-    {"upscale-adapter", "/opt/moli/bin/upscale-adapter"},
-    {"granite-python", "/usr/bin/python3"},
-    {"llama-cli", "/opt/llama.cpp/build/bin/llama-cli"}
+policy.executables.emplace("granite-python", "/usr/bin/python3");
+
+moli::workers::CommandWorkerSpec granite;
+granite.name = "telemetry.granite.forecast";
+granite.codename = "GRANITE";
+granite.description = "Advisory IBM Granite TTM-R2 memory telemetry forecast.";
+granite.command_id = "granite-python";
+granite.fixed_arguments = {
+    "/opt/moli/tools/models/granite_infer.py",
+    "--model", "/opt/moli/Assets/Models/GraniteTTM/model.onnx",
+    "--manifest", "/opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json"
 };
-moli::process::Runner runner(policy);
+granite.input_flag = "--input";
+granite.output_flag = "--output";
+granite.input_roots = {"/var/lib/moli/telemetry"};
+granite.output_root = "/var/lib/moli/forecasts";
+granite.timeout = std::chrono::minutes(2);
+granite.estimated_memory_bytes = 512ULL * 1024ULL * 1024ULL;
+granite.maximum_input_bytes = 16ULL * 1024ULL * 1024ULL;
+granite.maximum_output_bytes = 4ULL * 1024ULL * 1024ULL;
+
+builtin.granite = granite; // omit until model and runtime are installed
 ```
 
-The adapter paths above are examples only; they are not installed by this repository. For Granite, install the minimal CPU dependencies from `tools/models/requirements-granite-runtime.txt` (not the heavier export toolchain), export the ONNX artifact, and provide a telemetry JSON file with a complete manifest-sized history window. `CommandWorker` publishes the forecast JSON as a normal artifact; it does not itself sample or retain telemetry. A host sampler must populate the input window at a fixed cadence. Production deployments must also apply OS-level CPU, memory, disk, descriptor, and filesystem isolation. The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas.
+Install only the runtime dependencies for inference:
 
-See [Deployment isolation](DeploymentIsolation.md) and the systemd starting profile at `deploy/systemd/moli-worker-hardening.conf`. It applies cgroup CPU/memory/process/descriptor limits and filesystem/network hardening to the service and its child workers. Persistent output and staging volumes still require host filesystem quotas; the drop-in is not active until installed and tested on the deployment host.
+```sh
+python3 -m pip install -r tools/models/requirements-granite-runtime.txt
+```
+
+The export environment is separate and uses `tools/models/requirements-granite-onnx.txt` plus the pinned CPU PyTorch build. Export and validate the ONNX artifact with the Granite Actions workflow before configuring this worker.
+
+Granite predictions are recommendations only. They must never increase memory budgets, approve work, alter worker permissions or bypass live admission checks. If model loading or inference fails, the worker fails and the caller should continue with deterministic scheduling.
+
+## SAGE and command workers
+
+SAGE asks the configured llama.cpp process for JSON steps and propagates the engine cancellation token into that process. The planner rejects malformed plans, duplicate step IDs, unknown tools, empty plans and retry counts outside 1–3. Engine-side input schema validation remains authoritative; a language model cannot bypass it.
+
+## Security and deployment
+
+`CommandWorker` accepts `input_path`, `output_path` and optional allowlisted `options`. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root. Each invocation receives a unique private staging directory; only a verified non-empty regular artifact is hard-linked into the final destination. Input and output byte limits are enforced, but the output ceiling is checked after backend execution and is not a temporary-disk quota.
+
+The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas. Apply OS-level cgroup CPU, memory, process and descriptor limits, read-only filesystem policy, and quota-controlled staging/output volumes. The systemd profile at `deploy/systemd/moli-worker-hardening.conf` is a starting point, not an active sandbox until installed and verified on the deployment host. See [Deployment isolation](DeploymentIsolation.md).
