@@ -4,6 +4,7 @@
 #include <chrono>
 #include <string>
 #include <thread>
+#include <unistd.h>
 
 using namespace std::chrono_literals;
 
@@ -76,5 +77,15 @@ int main() {
     try { moli::process::Runner unused(invalid); }
     catch (const std::invalid_argument&) { rejected = true; }
     assert(rejected);
+
+    // The runner must work even if the embedding service has closed all
+    // standard descriptors; its private pipe descriptors must not collide.
+    (void)::close(STDIN_FILENO);
+    (void)::close(STDOUT_FILENO);
+    (void)::close(STDERR_FILENO);
+    const auto closed_standard_fds = runner.run({"printf", {"%s", "captured"}});
+    assert(closed_standard_fds.launched);
+    assert(closed_standard_fds.exit_code == 0);
+    assert(closed_standard_fds.output == "captured");
     return 0;
 }
