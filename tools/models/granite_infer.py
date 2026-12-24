@@ -60,13 +60,18 @@ def parse_request(raw: bytes, contract: dict) -> np.ndarray:
         raise ValueError(f"past_values must contain exactly {contract['context']} time steps")
     if any(not isinstance(row, list) or len(row) != contract["channels"] for row in rows):
         raise ValueError("Every telemetry time step must contain exactly one value per feature")
+    float32_limit = float(np.finfo(np.float32).max)
     for row in rows:
         for value in row:
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError("Telemetry values must be finite JSON numbers")
+            try:
+                numeric = float(value)
+            except (OverflowError, ValueError):
+                raise ValueError("Telemetry values exceed the finite float32 range") from None
+            if not math.isfinite(numeric) or abs(numeric) > float32_limit:
+                raise ValueError("Telemetry values exceed the finite float32 range")
     values = np.asarray(rows, dtype=np.float32)
-    if not np.isfinite(values).all():
-        raise ValueError("Telemetry values exceed the finite float32 range")
     return values[np.newaxis, :, :]
 
 def run_inference(model_path: Path, values: np.ndarray, contract: dict) -> list:
