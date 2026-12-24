@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/upstream/MOLI 12 - NLOHMANN-JSON/single_include")
-add_library(moli_engine STATIC src/engine.cpp src/memory_manager.cpp src/process_runner.cpp src/ffmpeg_workers.cpp)
+add_library(moli_engine STATIC src/engine.cpp src/memory_manager.cpp src/process_runner.cpp src/ffmpeg_workers.cpp src/orbit_worker.cpp)
 add_library(MOLI::Engine ALIAS moli_engine)
 target_include_directories(moli_engine PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
