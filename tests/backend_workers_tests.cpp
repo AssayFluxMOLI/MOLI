@@ -162,6 +162,13 @@ int main() {
         assert(registry.contains(codename));
     assert(registry.describe().size() == 14);
 
+    auto core_only_config = builtin;
+    core_only_config.granite.reset();
+    moli::engine::ToolRegistry core_only_registry;
+    moli::workers::register_builtin_workers(core_only_registry, runner, core_only_config);
+    assert(!core_only_registry.contains("GRANITE"));
+    assert(core_only_registry.describe().size() == 13);
+
     const auto telemetry_input = root / "telemetry-window.json";
     {
         std::ofstream telemetry(telemetry_input);
