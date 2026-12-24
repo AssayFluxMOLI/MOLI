@@ -102,7 +102,12 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attributes;
     int spawn_error = ::posix_spawn_file_actions_init(&actions);
-    if (spawn_error == 0) spawn_error = ::posix_spawnattr_init(&attributes);
+    const bool actions_initialized = spawn_error == 0;
+    bool attributes_initialized = false;
+    if (spawn_error == 0) {
+        spawn_error = ::posix_spawnattr_init(&attributes);
+        attributes_initialized = spawn_error == 0;
+    }
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_adddup2(&actions, write_fd, STDOUT_FILENO);
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_adddup2(&actions, write_fd, STDERR_FILENO);
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_addclose(&actions, read_fd);
@@ -128,8 +133,8 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
     if (spawn_error == 0)
         spawn_error = ::posix_spawn(&child, executable->second.c_str(), &actions, &attributes, argv.data(), envp);
 
-    ::posix_spawn_file_actions_destroy(&actions);
-    ::posix_spawnattr_destroy(&attributes);
+    if (actions_initialized) ::posix_spawn_file_actions_destroy(&actions);
+    if (attributes_initialized) ::posix_spawnattr_destroy(&attributes);
     close_fd(write_fd);
     if (spawn_error != 0) {
         close_fd(read_fd);

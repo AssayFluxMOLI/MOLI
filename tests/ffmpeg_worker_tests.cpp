@@ -88,6 +88,40 @@ int main() {
     assert(timeline_rendered.outputs.at("validated") == true);
     assert(fs::is_regular_file(timeline_output) && fs::file_size(timeline_output) > 0);
 
+    // Exercise the complete registered-worker path: ORBIT output is handed
+    // directly to FORGE as the immediately preceding step's structured result.
+    moli::engine::ToolRegistry registry;
+    registry.add(std::make_shared<moli::media::OrbitWorker>(runner, timeline_config));
+    registry.add(std::make_shared<moli::media::ForgeWorker>(runner, config));
+    moli::engine::EngineOptions engine_options;
+    engine_options.memory_probe = [] {
+        return moli::memory::MemorySnapshot{
+            8ULL * 1024ULL * 1024ULL * 1024ULL,
+            6ULL * 1024ULL * 1024ULL * 1024ULL,
+            256ULL * 1024ULL * 1024ULL, true};
+    };
+    moli::engine::Engine engine(registry, {}, engine_options);
+    const auto engine_output = root / "engine-pipeline.mp4";
+    moli::engine::JobRequest pipeline_job{
+        "orbit-forge-pipeline", "build and render a two-clip video", moli::engine::Payload::object()};
+    moli::engine::JobPlan pipeline_plan{{
+        {"timeline", "ORBIT", {
+            {"name", "engine integration timeline"},
+            {"clips", moli::engine::Payload::array({
+                {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.2}},
+                {{"input_path", source.string()}, {"start_seconds", 0.4}, {"duration_seconds", 0.2}}
+            })}
+        }, 1},
+        {"render", "FORGE", {{"output_path", engine_output.string()}}, 1}
+    }};
+    const auto pipeline = engine.run(pipeline_job, pipeline_plan);
+    assert(pipeline.success);
+    assert(pipeline.steps.size() == 2);
+    assert(pipeline.outputs.at("timeline").at("worker") == "ORBIT");
+    assert(pipeline.outputs.at("render").at("worker") == "FORGE");
+    assert(pipeline.outputs.at("render").at("clip_count") == 2);
+    assert(fs::is_regular_file(engine_output) && fs::file_size(engine_output) > 0);
+
     const auto outside = root.parent_path() / "outside.mp4";
     const auto denied = lens.execute(context, {{"input_path", outside.string()}});
     assert(!denied.success);
