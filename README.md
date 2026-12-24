@@ -33,7 +33,12 @@ The optional central bootstrap in `include/moli/workers/backend_workers.hpp` reg
 cmake -S . -B build -DMOLI_BUILD_TESTS=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-~~~
+
+# Install the library, public headers, and CMake package config
+cmake --install build --prefix "$PWD/stage"
+~~~ 
+
+Downstream CMake projects can then use `find_package(MOLI CONFIG REQUIRED)` and link `MOLI::Engine` with `-DCMAKE_PREFIX_PATH=/path/to/stage`. CI includes a clean installed-package consumer smoke test; successful execution is still pending restoration of a working GitHub Actions runner.
 
 The current CI exercises a Linux Release build, CTest, and an AddressSanitizer/UndefinedBehaviorSanitizer configuration. A green CI run establishes that those jobs passed for the tested commit; it does not establish security under hostile inputs, resource exhaustion, all supported distributions, or production deployment conditions.
 
