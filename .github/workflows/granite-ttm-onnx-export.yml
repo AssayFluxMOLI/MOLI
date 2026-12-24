@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/granite-ttm-onnx-export.yml"
       - "tools/models/export_granite_ttm.py"
+      - "tools/models/export_granite_ttm.sh"
       - "tools/models/granite_contract.py"
       - "tools/models/requirements-granite-onnx.txt"
       - "tools/models/test_granite_contract.py"
