@@ -69,7 +69,7 @@ int main() {
     assert(!invalid_timing.success);
 
     moli::process::Policy policy;
-    policy.executables = {{"true", "/usr/bin/true"}, {"cp", "/usr/bin/cp"}};
+    policy.executables = {{"true", "/usr/bin/true"}, {"cp", "/usr/bin/cp"}, {"python3", "/usr/bin/python3"}};
     moli::process::Runner runner(policy);
     moli::workers::CommandWorkerSpec spec;
     spec.name = "test.backend";
@@ -135,13 +135,72 @@ int main() {
     configure(builtin.upscale, "UPSCALE");
     configure(builtin.chroma, "CHROMA");
     configure(builtin.denoise, "DENOISE");
+
+    // The Granite adapter is opt-in because the real ONNX artifact and Python
+    // runtime are deployment assets. This deterministic fixture verifies that
+    // a configured GRANITE worker is discoverable and executable by the engine.
+    const auto granite_script = root / "granite-fixture.py";
+    {
+        std::ofstream script(granite_script);
+        script << "import argparse, json\\n"
+                  "p=argparse.ArgumentParser()\\n"
+                  "p.add_argument('--input', required=True)\\n"
+                  "p.add_argument('--output', required=True)\\n"
+                  "a=p.parse_args()\\n"
+                  "d=json.load(open(a.input, encoding='utf-8'))\\n"
+                  "assert d['features']==['total_bytes','available_bytes','process_bytes']\\n"
+                  "assert len(d['past_values'])==512\\n"
+                  "json.dump({'features':d['features'],'forecast':[[1.0,2.0,3.0]]}, open(a.output,'x',encoding='utf-8'))\\n";
+    }
+    auto granite_spec = moli::workers::CommandWorkerSpec{};
+    granite_spec.name = "telemetry.granite.forecast";
+    granite_spec.codename = "GRANITE";
+    granite_spec.description = "Forecast memory telemetry with the optional IBM Granite TTM-R2 ONNX model.";
+    granite_spec.command_id = "python3";
+    granite_spec.fixed_arguments = {granite_script.string()};
+    granite_spec.input_flag = "--input";
+    granite_spec.output_flag = "--output";
+    granite_spec.input_roots = {root};
+    granite_spec.output_root = root;
+    granite_spec.estimated_memory_bytes = 512ULL * 1024ULL * 1024ULL;
+    granite_spec.maximum_input_bytes = 16ULL * 1024ULL * 1024ULL;
+    granite_spec.maximum_output_bytes = 4ULL * 1024ULL * 1024ULL;
+    builtin.granite = granite_spec;
+
     moli::engine::ToolRegistry registry;
     moli::workers::register_builtin_workers(registry, runner, builtin);
     for (const auto* codename : {"ORBIT", "LENS", "WAVE", "FORGE", "PIXEL", "VOX",
                                  "SCRIBE", "VISION", "TRACK", "FLOW", "UPSCALE",
-                                 "CHROMA", "DENOISE"})
+                                 "CHROMA", "DENOISE", "GRANITE"})
         assert(registry.contains(codename));
-    assert(registry.describe().size() == 13);
+    assert(registry.describe().size() == 14);
+
+    const auto telemetry_input = root / "telemetry-window.json";
+    {
+        std::ofstream telemetry(telemetry_input);
+        telemetry << "{\\"features\\":[\\"total_bytes\\",\\"available_bytes\\",\\"process_bytes\\"],"
+                     "\\"past_values\\":[";
+        for (int i = 0; i < 512; ++i) {
+            if (i) telemetry << ',';
+            telemetry << "[1000,800,100]";
+        }
+        telemetry << "]}";
+    }
+    const auto granite_output = root / "granite-forecast.json";
+    const auto granite_worker = registry.find("GRANITE");
+    assert(granite_worker);
+    const auto forecast_result = granite_worker->execute(context, {
+        {"input_path", telemetry_input.string()}, {"output_path", granite_output.string()}
+    });
+    assert(forecast_result.success);
+    assert(forecast_result.outputs.at("worker") == "GRANITE");
+    assert(fs::is_regular_file(granite_output));
+    std::ifstream forecast_stream(granite_output);
+    const auto forecast_json = moli::engine::Payload::parse(
+        std::string((std::istreambuf_iterator<char>(forecast_stream)),
+                    std::istreambuf_iterator<char>()));
+    assert(forecast_json.at("features").size() == 3);
+    assert(forecast_json.at("forecast").size() == 1);
 
     // Exercise every command-backed role through the registry, not just its
     // registration metadata. The copy executable is a deterministic backend
