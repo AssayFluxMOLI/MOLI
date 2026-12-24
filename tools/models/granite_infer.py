@@ -76,7 +76,7 @@ def parse_request(raw: bytes, contract: dict) -> np.ndarray:
 
 def write_output(path: Path, response: dict) -> None:
     """Create a private result file without following or replacing a path."""
-    payload = (json.dumps(response, allow_nan=False) + "\\n").encode("utf-8")
+    payload = (json.dumps(response, allow_nan=False) + "\n").encode("utf-8")
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
