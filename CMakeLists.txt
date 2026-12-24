@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/Core/Serialization/nlohmann-json/single_include")
+set(MOLI_USE_SYSTEM_NLOHMANN_JSON OFF)
 add_library(moli_engine STATIC
   src/engine.cpp
   src/memory_manager.cpp
@@ -26,6 +27,7 @@ if(EXISTS "${MOLI_JSON_INCLUDE_DIR}/nlohmann/json.hpp")
   target_include_directories(moli_engine PUBLIC $<BUILD_INTERFACE:${MOLI_JSON_INCLUDE_DIR}>)
 else()
   find_package(nlohmann_json 3.2.0 CONFIG REQUIRED)
+  set(MOLI_USE_SYSTEM_NLOHMANN_JSON ON)
   target_link_libraries(moli_engine PUBLIC nlohmann_json::nlohmann_json)
 endif()
 target_compile_features(moli_engine PUBLIC cxx_std_20)
@@ -43,3 +45,34 @@ if(MOLI_BUILD_TESTS)
   endforeach()
 endif()
 message(STATUS "MOLI ${PROJECT_VERSION}: central orchestration engine")
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+install(TARGETS moli_engine
+  EXPORT MOLITargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+if(NOT MOLI_USE_SYSTEM_NLOHMANN_JSON)
+  install(DIRECTORY "${MOLI_JSON_INCLUDE_DIR}/nlohmann"
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
+
+set(MOLI_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/MOLI")
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/MOLIConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/MOLIConfig.cmake"
+  INSTALL_DESTINATION "${MOLI_INSTALL_CMAKEDIR}")
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/MOLIConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion)
+install(EXPORT MOLITargets
+  FILE MOLITargets.cmake
+  NAMESPACE MOLI::
+  DESTINATION "${MOLI_INSTALL_CMAKEDIR}")
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/MOLIConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/MOLIConfigVersion.cmake"
+  DESTINATION "${MOLI_INSTALL_CMAKEDIR}")
