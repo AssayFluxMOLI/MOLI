@@ -5,6 +5,12 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 PYTHON="${PYTHON:-python3}"
 
+"$PYTHON" - <<'PY'
+import sys
+if sys.version_info < (3, 11):
+    raise SystemExit("Granite export requires Python 3.11 or newer")
+PY
+
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 "$PYTHON" -m pip install -r tools/models/requirements-granite-onnx.txt
