@@ -25,6 +25,20 @@ Create a UTF-8 JSON file with exactly the number of context rows declared by the
 
 The example shows one row only; the actual file must contain the full context length. The exporter obtains that length and the forecast horizon from the pinned checkpoint configuration. Do not assume either dimension from this abbreviated example; inspect `model.onnx.manifest.json`.
 
+## Live telemetry sampling
+
+For a Linux deployment, `tools/models/sample_memory_telemetry.py` can maintain the rolling input window from a MOLI process PID. It reads host memory and the process RSS, applies cgroup v1/v2 memory limits, and atomically refreshes the output file after the first complete context window:
+
+```sh
+python3 tools/models/sample_memory_telemetry.py \
+  --pid "$(systemctl show -p MainPID --value moli-worker.service)" \
+  --manifest Assets/Models/GraniteTTM/model.onnx.manifest.json \
+  --output /var/lib/moli/telemetry/window.json \
+  --interval 1
+```
+
+Replace the example service name and paths. The sampler must be able to read the target process's proc entries and write to the configured telemetry input directory. Keep the sampling cadence fixed.
+
 ## Run
 
 Install `tools/models/requirements-granite-onnx.txt` in the Python environment used for inference, then run:
