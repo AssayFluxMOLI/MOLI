@@ -98,7 +98,7 @@ OrbitWorker::OrbitWorker(process::Runner runner, TimelineConfig config)
     : runner_(std::move(runner)), config_(std::move(config)) {
     if (config_.ffprobe_command_id.empty() || config_.timeout.count() <= 0 ||
         !std::isfinite(config_.frame_rate) || config_.frame_rate <= 0.0 ||
-        config_.frame_rate > 240.0 || config_.maximum_clips == 0 || config_.maximum_clips > 512 ||
+        config_.frame_rate > 240.0 || config_.maximum_clips == 0 || config_.maximum_clips > 128 ||
         config_.input_roots.empty())
         throw std::invalid_argument("Invalid ORBIT timeline configuration");
     for (const auto& root : config_.input_roots) input_roots_.push_back(canonical_root(root));
