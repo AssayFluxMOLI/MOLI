@@ -106,6 +106,12 @@ def write_output(path: Path, response: dict) -> None:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
+    except BaseException:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        raise
     finally:
         if descriptor >= 0:
             os.close(descriptor)
