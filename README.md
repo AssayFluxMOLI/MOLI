@@ -1,15 +1,13 @@
 # Director-X Vision
 
-**Director-X Vision** is the independent, C++-first video-AI platform development line for AssayFlux Director X. Director X is its first host application; the platform is intended to be reusable by other AssayFlux products.
+**Director-X Vision** is the independent, C++-first video-AI platform for AssayFlux Director X. Director X is its first host application; the platform is intended to be reusable by other AssayFlux products.
 
-## Branch isolation
+## Development policy
 
-- Active development branch: `Director-X-Vision`.
-- Do not create pull requests from this branch.
-- Do not merge this branch into `main`.
-- Keep all Vision work and release history on this branch.
-
-This branch shares its initial bootstrap commit with `main`; it is policy-isolated, not an orphan branch. GitHub may technically permit merging it. The no-merge requirement is a project rule.
+- Develop directly on `main`.
+- Do not create development branches.
+- Do not create pull requests for routine project changes.
+- Keep the repository's active implementation and release history on `main`.
 
 ## Principles
 
@@ -20,17 +18,19 @@ This branch shares its initial bootstrap commit with `main`; it is policy-isolat
 - Typed, validated edit plans; the host editor executes timeline/render operations.
 - Separate provenance and licence reviews for source code, model weights, datasets and assets.
 
-## Foundation technologies
+## Vendored foundation projects
 
-| Technology | Intended responsibility |
-|---|---|
-| FFmpeg | Media probe, demux, decode, filtering, encode and render |
-| OpenCV | Image processing, classical vision, tracking and motion utilities |
-| ONNX Runtime | General neural-network inference |
-| whisper.cpp | Offline speech recognition |
-| MediaPipe | Optional perception graphs and selected vision tasks |
+The repository contains 25 numbered vendored source trees under `upstream/01` through `upstream/25`. The primary planned video-AI foundations include:
 
-These are planned adapters, not verified integrations in this repository. The target repository was empty when inspected. Exact versions, build targets, model assets, licences and runtime reachability must be verified before activation.
+| Project | Directory | Intended responsibility |
+|---|---:|---|
+| FFmpeg | `03` | Media probing, demuxing, decoding, filtering, encoding and rendering |
+| MediaPipe | `08` | Selected perception graphs and vision tasks |
+| ONNX Runtime | `09` | General neural-network inference |
+| OpenCV | `11` | Image processing, classical vision, tracking and motion utilities |
+| whisper.cpp | `25` | Offline speech recognition |
+
+Other vendored projects provide supporting inference, media, data, concurrency, testing and utility capabilities. The numbered directories are vendored source snapshots; their presence does **not** mean that they are already linked, built, or integrated into the Director-X Vision runtime. Preserve upstream notices, licences, build files, tests and required assets when maintaining these trees.
 
 ## Documentation
 
@@ -45,4 +45,4 @@ These are planned adapters, not verified integrations in this repository. The ta
 
 ## Current status
 
-Architecture and implementation blueprint only. No production inference code, trained proprietary models, vendored foundation libraries or working Android integration have been added yet.
+The repository contains the platform blueprint, a minimal C++20/CMake interface foundation, and 25 vendored upstream source trees. Production inference code, completed AssayFlux-owned AI modules, trained proprietary models, verified dependency adapters, and working Android integration remain to be implemented and tested.
