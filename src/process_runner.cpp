@@ -205,8 +205,11 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
                     (void)::kill(-child, SIGKILL);
                     (void)::kill(child, SIGKILL);
                 }
+                // A broken poll descriptor must not leave the monitor loop
+                // spinning forever. Stop reading and let child reaping finish.
+                pipe_eof = true;
             }
-            while (true) {
+            while (!pipe_eof) {
                 const auto count = ::read(read_fd, buffer, sizeof(buffer));
                 if (count > 0) {
                     const auto remaining = output_limit > result.output.size()
@@ -217,7 +220,12 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
                     continue;
                 }
                 if (count == 0) pipe_eof = true;
-                else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) pipe_eof = true;
+                else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+                    const int read_error = errno;
+                    if (result.error.empty())
+                        result.error = std::string("Unable to read process output: ") + std::strerror(read_error);
+                    pipe_eof = true;
+                }
                 break;
             }
         }
@@ -226,9 +234,13 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
 
     if (wait_status_valid && WIFEXITED(wait_status)) result.exit_code = WEXITSTATUS(wait_status);
     else if (wait_status_valid && WIFSIGNALED(wait_status)) result.termination_signal = WTERMSIG(wait_status);
-    if (result.timed_out) result.error = "Process exceeded its execution timeout";
-    else if (result.cancelled) result.error = "Process was cancelled";
-    else if (result.exit_code != 0 && result.error.empty())
+    if (result.error.empty() && !wait_status_valid)
+        result.error = "Process exit status could not be verified";
+    if (result.error.empty() && result.timed_out)
+        result.error = "Process exceeded its execution timeout";
+    else if (result.error.empty() && result.cancelled)
+        result.error = "Process was cancelled";
+    else if (result.error.empty() && result.exit_code != 0)
         result.error = "Process exited with a non-zero status";
     return result;
 }
