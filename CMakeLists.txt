@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/upstream/MOLI 12 - NLOHMANN-JSON/single_include")
-add_library(moli_engine STATIC src/engine.cpp src/memory_manager.cpp src/process_runner.cpp)
+add_library(moli_engine STATIC src/engine.cpp src/memory_manager.cpp src/process_runner.cpp src/ffmpeg_workers.cpp)
 add_library(MOLI::Engine ALIAS moli_engine)
 target_include_directories(moli_engine PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -22,7 +22,7 @@ target_compile_features(moli_engine PUBLIC cxx_std_20)
 
 if(MOLI_BUILD_TESTS)
   enable_testing()
-  foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests)
+  foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests ffmpeg_worker_tests)
     set(test_executable "moli_${test_target}")
     add_executable(${test_executable} tests/${test_target}.cpp)
     target_link_libraries(${test_executable} PRIVATE MOLI::Engine)
