@@ -10,3 +10,19 @@
 	path = third_party/AI/Inference/ONNXRuntime/cmake/external/emsdk
 	url = https://github.com/emscripten-core/emsdk.git
 	branch = 4.0.23
+
+[submodule "opentimelineio-imath"]
+	path = third_party/Timeline/OpenTimelineIO/src/deps/Imath
+	url = https://github.com/AcademySoftwareFoundation/Imath
+
+[submodule "opentimelineio-minizip-ng"]
+	path = third_party/Timeline/OpenTimelineIO/src/deps/minizip-ng
+	url = https://github.com/zlib-ng/minizip-ng.git
+
+[submodule "opentimelineio-pybind11"]
+	path = third_party/Timeline/OpenTimelineIO/src/deps/pybind11
+	url = https://github.com/pybind/pybind11.git
+
+[submodule "opentimelineio-rapidjson"]
+	path = third_party/Timeline/OpenTimelineIO/src/deps/rapidjson
+	url = https://github.com/Tencent/rapidjson.git
