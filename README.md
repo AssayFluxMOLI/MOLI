@@ -38,7 +38,7 @@ The following 25 projects are vendored under `upstream/`, in alphabetical order.
 
 MOLI does not relicense upstream projects under one common licence. Each project retains its original licence, copyright notices, attribution requirements, and applicable third-party terms.
 
-- Individual licence materials: `LICENSES/MOLI NN - PROJECT NAME/`
+- Individual licence materials: the corresponding per-project subdirectories under `LICENSES/`.
 - Consolidated upstream licence texts and notices: `LICENSES/UPSTREAM_LICENSES.md`
 
 Review the relevant upstream licence and notices before distributing binaries or modified source.
