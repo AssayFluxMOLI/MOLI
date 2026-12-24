@@ -1,11 +1,15 @@
 # Development Roadmap
 
+## Development policy
+
+All project implementation and maintenance work is performed directly on `main`. Do not create development branches or routine pull requests.
+
 ## Phase 0 — Source and requirements baseline
-- [x] Bootstrap isolated `Director-X-Vision` branch.
-- [x] Establish architecture and dependency roles.
-- [ ] Bring the actual Director X source baseline into this repository/branch.
-- [ ] Inventory dependency declarations, native build scripts and model assets.
-- [ ] Record Android ABIs, min SDK, NDK, CMake and compiler versions.
+- [x] Establish the C++-first architecture and dependency roles.
+- [x] Vendor the selected upstream source projects under numbered directories `upstream/01`–`upstream/25`.
+- [ ] Verify every vendored snapshot against its declared upstream repository and revision.
+- [ ] Inventory dependency declarations, native build scripts, nested submodules and model assets.
+- [ ] Record Android ABIs, minimum SDK, NDK, CMake and compiler versions.
 - [ ] Generate an SBOM and dependency licence inventory.
 
 **Exit gate:** source and dependency inventory verified; no integration inferred from documentation alone.
