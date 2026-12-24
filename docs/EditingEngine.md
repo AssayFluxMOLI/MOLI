@@ -24,6 +24,7 @@ A job plan may address a worker by its implementation name or codename. Codename
 | CHROMA | Color correction and grading | OpenCV / FFmpeg |
 | DENOISE | Audio and image denoising | RNNoise / OpenCV |
 | FORGE | MP4 trim/render and export validation | FFmpeg |
+| GRANITE (optional) | Memory telemetry forecasting | IBM Granite TTM-R2 via Python ONNX Runtime |
 
 The registry rejects duplicate implementation names and codenames. A catalog entry is not itself an installed worker; only concrete plugins registered in `ToolRegistry` can run. Register tools before execution and do not mutate the registry concurrently with engine runs: the current registry has no internal synchronization.
 
@@ -61,13 +62,13 @@ The top-level CMake configuration provides install targets, exported `MOLI::Engi
 
 ## Additional worker backends and bootstrap
 
-The optional bootstrap in `include/moli/workers/backend_workers.hpp` registers all 13 executable media tools in one call: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE. It requires explicit FFmpeg/FFprobe configuration, timeline settings, eight command-worker specs, and a SCRIBE output directory. Register once before engine execution; do not call it on a registry that already contains these workers.
+The optional bootstrap in `include/moli/workers/backend_workers.hpp` registers 13 core media tools in one call: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE. It requires explicit FFmpeg/FFprobe configuration, timeline settings, eight command-worker specs, and a SCRIBE output directory. GRANITE is an optional fourteenth command worker, registered only when `BuiltinWorkerConfig::granite` is configured with an allowlisted Python executable, the `granite_infer.py` script, a validated ONNX model/manifest, and dedicated telemetry input and forecast output roots. Register once before engine execution; do not call it on a registry that already contains these workers.
 
 PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE now have concrete `CommandWorker` adapters. They resolve only configured command IDs from the process allowlist, accept input/output paths constrained to configured roots, forward only configured option keys, apply a timeout, enforce configurable input and output artifact byte ceilings before publication, and require the backend to produce a non-empty output artifact. The output ceiling is a publication guard, not a hard temporary-disk quota. The adapters do not bundle or implement the upstream algorithms themselves. Deployments must install the matching backend and model assets; backends with incompatible native CLI conventions need a narrow wrapper executable. These eight roles are therefore integration-ready extension points, not turnkey AI features.
 
 SCRIBE is a native timestamped-transcript-to-SRT writer. It validates ordered segment timestamps, bounds segment count/text size, stages output with exclusive file creation, and publishes without replacing an existing file.
 
-SAGE is implemented as `LlamaPlanner`, a separate `JobPlanner` backed by an allowlisted llama.cpp command. It supplies registered tool descriptions/schemas to the model and rejects malformed plans, duplicate step IDs, unknown tools, empty/oversized plans and invalid retry counts. Engine preflight remains authoritative for tool schemas. The host must supply a compatible llama.cpp executable and model file.
+SAGE is implemented as `LlamaPlanner`, a separate `JobPlanner` backed by an allowlisted llama.cpp command. It supplies registered tool descriptions/schemas to the model and rejects malformed plans, duplicate step IDs, unknown tools, empty/oversized plans and invalid retry counts. Engine preflight remains authoritative for tool schemas. The host must supply a compatible llama.cpp executable and model file. When GRANITE is configured, SAGE may plan it as a normal registered worker. GRANITE forecasts the supplied fixed-cadence memory history and publishes a JSON artifact; it does not collect history or affect the engine's deterministic admission decisions.
 
 ## Editing features and limitations
 
