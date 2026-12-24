@@ -74,6 +74,11 @@ bool video_stream(const engine::Payload& metadata) {
         if (stream.is_object() && stream.value("codec_type", std::string{}) == "video") return true;
     return false;
 }
+bool audio_stream(const engine::Payload& metadata) {
+    for (const auto& stream : metadata["streams"])
+        if (stream.is_object() && stream.value("codec_type", std::string{}) == "audio") return true;
+    return false;
+}
 double duration_of(const engine::Payload& metadata) {
     if (!metadata.contains("format") || !metadata["format"].is_object() ||
         !metadata["format"].contains("duration")) return 0.0;
@@ -117,6 +122,18 @@ engine::Payload OrbitWorker::input_schema() const {
     schema["properties"]["clips"] = {
         {"type", "array"}, {"minItems", 1}, {"maxItems", config_.maximum_clips},
         {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}
+    };
+    engine::Payload audio_track_schema = engine::Payload::object();
+    audio_track_schema["type"] = "object";
+    audio_track_schema["required"] = engine::Payload::array(
+        {"input_path", "start_seconds", "duration_seconds", "timeline_start_seconds"});
+    audio_track_schema["properties"] = engine::Payload::object();
+    audio_track_schema["properties"]["input_path"] = {{"type", "string"}, {"format", "absolute-path"}};
+    audio_track_schema["properties"]["start_seconds"] = {{"type", "number"}, {"minimum", 0}};
+    audio_track_schema["properties"]["duration_seconds"] = {{"type", "number"}, {"exclusiveMinimum", 0}, {"maximum", 86400}};
+    audio_track_schema["properties"]["timeline_start_seconds"] = {{"type", "number"}, {"minimum", 0}};
+    schema["properties"]["audio_tracks"] = {
+        {"type", "array"}, {"maxItems", 32}, {"items", std::move(audio_track_schema)}
     };
     return schema;
 }
@@ -180,14 +197,87 @@ engine::ToolResult OrbitWorker::execute(const engine::ToolContext& context, cons
         timeline_cursor += clip_duration;
     }
 
+    engine::Payload audio_children = engine::Payload::array();
+    engine::Payload normalized_audio = engine::Payload::array();
+    double audio_cursor = 0.0;
+    double timeline_duration = timeline_cursor;
+    if (inputs.contains("audio_tracks")) {
+        if (!inputs["audio_tracks"].is_array() || inputs["audio_tracks"].size() > 32)
+            return engine::ToolResult::fail("audio_tracks must be an array containing at most 32 entries");
+        std::size_t audio_index = 0;
+        for (const auto& audio : inputs["audio_tracks"]) {
+            if (context.cancellation.stop_requested())
+                return engine::ToolResult::fail("Timeline construction cancelled");
+            fs::path path;
+            std::string error;
+            if (!resolve_clip_path(audio, input_roots_, path, error)) return engine::ToolResult::fail(error);
+            if (!audio.contains("start_seconds") || !audio["start_seconds"].is_number() ||
+                !audio.contains("duration_seconds") || !audio["duration_seconds"].is_number() ||
+                !audio.contains("timeline_start_seconds") || !audio["timeline_start_seconds"].is_number())
+                return engine::ToolResult::fail("Each audio track requires source start, duration and timeline start");
+            const double source_start = audio["start_seconds"].get<double>();
+            const double duration = audio["duration_seconds"].get<double>();
+            const double timeline_start = audio["timeline_start_seconds"].get<double>();
+            if (!std::isfinite(source_start) || !std::isfinite(duration) || !std::isfinite(timeline_start) ||
+                source_start < 0.0 || duration <= 0.0 || duration > 86400.0 || timeline_start < 0.0 ||
+                timeline_start + duration > 86400.0)
+                return engine::ToolResult::fail("Audio source range or timeline placement is outside supported bounds");
+            if (timeline_start + (1.0 / config_.frame_rate) < audio_cursor)
+                return engine::ToolResult::fail("Audio clips must be ordered and may not overlap on the same lane");
+            engine::Payload metadata;
+            if (!probe_clip(runner_, config_, path, metadata, error, context.cancellation))
+                return engine::ToolResult::fail(error);
+            const double source_duration = duration_of(metadata);
+            if (!audio_stream(metadata) || !std::isfinite(source_duration) || source_duration <= 0.0 ||
+                source_start + duration > source_duration + (1.0 / config_.frame_rate))
+                return engine::ToolResult::fail("Audio source has no audio stream or exceeds its probed duration");
+
+            if (timeline_start > audio_cursor + (1.0 / config_.frame_rate)) {
+                audio_children.push_back({
+                    {"OTIO_SCHEMA", "Gap.1"}, {"name", "Audio gap"},
+                    {"source_range", time_range(0.0, timeline_start - audio_cursor, config_.frame_rate)},
+                    {"effects", engine::Payload::array()}, {"markers", engine::Payload::array()},
+                    {"enabled", true}, {"metadata", engine::Payload::object()}
+                });
+            }
+            engine::Payload reference{
+                {"OTIO_SCHEMA", "ExternalReference.1"}, {"target_url", path.string()},
+                {"available_range", time_range(0.0, source_duration, config_.frame_rate)},
+                {"metadata", engine::Payload::object()}
+            };
+            audio_children.push_back({
+                {"OTIO_SCHEMA", "Clip.2"}, {"name", path.stem().string()},
+                {"media_reference", std::move(reference)},
+                {"source_range", time_range(source_start, duration, config_.frame_rate)},
+                {"effects", engine::Payload::array()}, {"markers", engine::Payload::array()},
+                {"enabled", true}, {"metadata", engine::Payload::object()}
+            });
+            normalized_audio.push_back({
+                {"index", audio_index++}, {"input_path", path.string()},
+                {"start_seconds", source_start}, {"duration_seconds", duration},
+                {"timeline_start_seconds", timeline_start}
+            });
+            audio_cursor = timeline_start + duration;
+            timeline_duration = std::max(timeline_duration, audio_cursor);
+        }
+    }
+
     engine::Payload video_track{
         {"OTIO_SCHEMA", "Track.1"}, {"name", "Video 1"}, {"kind", "Video"},
         {"children", std::move(track_children)}, {"effects", engine::Payload::array()},
         {"markers", engine::Payload::array()}, {"metadata", engine::Payload::object()}
     };
+    engine::Payload track_list = engine::Payload::array({std::move(video_track)});
+    if (!normalized_audio.empty()) {
+        track_list.push_back({
+            {"OTIO_SCHEMA", "Track.1"}, {"name", "Audio 1"}, {"kind", "Audio"},
+            {"children", std::move(audio_children)}, {"effects", engine::Payload::array()},
+            {"markers", engine::Payload::array()}, {"metadata", engine::Payload::object()}
+        });
+    }
     engine::Payload tracks{
         {"OTIO_SCHEMA", "Stack.1"}, {"name", "Tracks"},
-        {"children", engine::Payload::array({std::move(video_track)})},
+        {"children", std::move(track_list)},
         {"effects", engine::Payload::array()}, {"markers", engine::Payload::array()},
         {"metadata", engine::Payload::object()}
     };
@@ -199,8 +289,9 @@ engine::ToolResult OrbitWorker::execute(const engine::ToolContext& context, cons
     };
     return engine::ToolResult::ok({
         {"worker", "ORBIT"}, {"timeline_name", inputs["name"]},
-        {"frame_rate", config_.frame_rate}, {"duration_seconds", timeline_cursor},
+        {"frame_rate", config_.frame_rate}, {"duration_seconds", timeline_duration},
         {"clip_count", normalized_clips.size()}, {"clips", std::move(normalized_clips)},
+        {"audio_clip_count", normalized_audio.size()}, {"audio_clips", std::move(normalized_audio)},
         {"otio_document", std::move(timeline)}, {"validated", true}
     });
 }
