@@ -1,0 +1,187 @@
+#!/bin/bash
+
+export PYTHONDONTWRITEBYTECODE=1
+export VERBOSE='false'
+export UPDATE='true'
+export GEMM='false'
+
+function usage() {
+  echo "Usage: $(basename "$0") [-f] [-u] [-v] [-h]"
+  echo "  -f  Full regeneration, including gemm_compiler assembly (.S) microkernels"
+  echo "  -u  Skip running update-microkernels.py"
+  echo "  -v  Verbose output"
+  echo "  -h  Display this help message"
+}
+
+while getopts ':vfuh' 'OPTKEY'; do
+    case ${OPTKEY} in
+        'v')
+            export VERBOSE='true'
+            ;;
+        'f')
+            export GEMM='true'
+            ;;
+        'u')
+            export UPDATE='false'
+            ;;
+        'h')
+            usage
+            exit 0
+            ;;
+        '?')
+            echo "INVALID OPTION -- ${OPTARG}" >&2
+            usage >&2
+            exit 1
+            ;;
+        ':')
+            echo "MISSING ARGUMENT for option -- ${OPTARG}" >&2
+            usage >&2
+            exit 1
+            ;;
+        *)
+            echo "UNIMPLEMENTED OPTION -- ${OPTKEY}" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
+done
+
+# [optional] Remove all options processed by getopts.
+shift $(( OPTIND - 1 ))
+[[ "${1}" == "--" ]] && shift
+
+if ${GEMM}; then
+  if ${VERBOSE}; then
+    echo python3 -B gemm_compiler/generate_gemm_microkernels_main.py
+  fi
+  PYTHONPATH=..:. python3 -B gemm_compiler/generate_gemm_microkernels_main.py &
+fi
+
+python3 -B - << 'EOF'
+import concurrent.futures
+import glob
+import multiprocessing
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+scripts_dir = 'scripts/'
+tools_dir = 'tools/'
+sys.path.insert(0, tools_dir)
+import xngen
+try:
+  import yaml  # Pre-import before fork so workers inherit it.
+except ImportError:
+  pass
+
+verbose = os.environ.get('VERBOSE') == 'true'
+xngen_bin = tools_dir + 'xngen'
+gen_prefix = tools_dir + 'generate-'
+pid_re = re.compile(r'^[a-zA-Z0-9_]+=\$!$')
+cont_re = re.compile(r'\\[ \t]*\r?\n')
+
+xngen_tasks = []
+py_tasks = []
+sh_fallbacks = []
+for script in sorted(glob.glob(os.path.join(scripts_dir, 'generate-*.sh'))):
+  if verbose:
+    print(script)
+
+  with open(script, 'r', encoding='utf-8') as f:
+    raw = f.read()
+  content = cont_re.sub(' ', raw) if '\\' in raw else raw
+  script_xngen = []
+  script_py = []
+  fallback = False
+  for raw_line in content.splitlines():
+    line = raw_line.strip()
+    if (
+        not line
+        or line[0] == '#'
+        or line == 'wait'
+        or line == 'status=0'
+        or line.startswith('wait ')
+        or line.startswith('exit ')
+        or pid_re.match(line)
+    ):
+      continue
+    if line[-1] == '&':
+      line = line[:-1].strip()
+    if '$' in line or '`' in line:
+      fallback = True
+      break
+    if '"' in line or "'" in line or '\\' in line:
+      tokens = shlex.split(line)
+    else:
+      tokens = line.split()
+    cmd0 = tokens[0]
+    if cmd0 == xngen_bin:
+      script_xngen.append(('xngen', tokens))
+    elif cmd0.startswith(gen_prefix) and cmd0.endswith('.py'):
+      script_py.append(('py', tokens))
+    else:
+      fallback = True
+      break
+  if fallback:
+    sh_fallbacks.append(script)
+  else:
+    xngen_tasks.extend(script_xngen)
+    py_tasks.extend(script_py)
+
+for s in sh_fallbacks:
+  subprocess.run(['bash', s], check=True)
+
+_script_code_cache = {}
+for _, cmd in py_tasks:
+  path = cmd[0]
+  if path not in _script_code_cache:
+    with open(path, 'r', encoding='utf-8') as f:
+      _script_code_cache[path] = compile(f.read(), path, 'exec')
+
+
+def run_batch(batch):
+  for kind, cmd in batch:
+    sys.argv = cmd
+    if kind == 'xngen':
+      xngen.main(cmd[1:])
+    elif kind == 'py':
+      exec(
+          _script_code_cache[cmd[0]],
+          {'__name__': '__main__', '__file__': cmd[0]},
+      )
+
+
+workers = os.cpu_count() or 32
+batches = [py_tasks[i : i + 2] for i in range(0, len(py_tasks), 2)]
+if xngen_tasks:
+  xngen_batch_size = max(1, min(50, (len(xngen_tasks) + workers - 1) // workers))
+  batches.extend(
+      xngen_tasks[i : i + xngen_batch_size]
+      for i in range(0, len(xngen_tasks), xngen_batch_size)
+  )
+
+if batches:
+  # This script is read from stdin, so worker processes must be forked: the
+  # 'spawn' (macOS default) and 'forkserver' (Linux default from Python 3.14)
+  # start methods cannot re-import run_batch from __main__.
+  if 'fork' in multiprocessing.get_all_start_methods():
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=min(workers, len(batches)),
+        mp_context=multiprocessing.get_context('fork'),
+    ) as ex:
+      for _ in ex.map(run_batch, batches):
+        pass
+  else:
+    for batch in batches:
+      run_batch(batch)
+EOF
+
+wait
+if ${UPDATE}; then
+  if ${VERBOSE}; then
+    echo ./tools/update-microkernels.py
+  fi
+  python3 -B ./tools/update-microkernels.py
+fi

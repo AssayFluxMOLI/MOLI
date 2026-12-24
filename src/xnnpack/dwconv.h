@@ -1,0 +1,900 @@
+// Copyright (c) Facebook, Inc. and its affiliates.
+// All rights reserved.
+//
+// Copyright 2019 Google LLC
+//
+// This source code is licensed under the BSD-style license found in the
+// LICENSE file in the root directory of this source tree.
+
+#ifndef XNNPACK_SRC_XNNPACK_DWCONV_H_
+#define XNNPACK_SRC_XNNPACK_DWCONV_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "src/xnnpack/common.h"
+#include "src/xnnpack/math.h"
+#include "src/xnnpack/microparams.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#if XNN_ARCH_ARM64 && XNN_ENABLE_ARM_SME && XNN_ENABLE_ARM_SME_ACLE
+XNN_INTERNAL size_t
+xnn_f32_dwconv_minmax_ukernel_9p1vc__sme_get_channel_tile(void);
+XNN_INTERNAL size_t
+xnn_f32_dwconv_minmax_ukernel_9p4xvc__sme_get_channel_tile(void);
+XNN_INTERNAL size_t
+xnn_f32_dwconv_minmax_ukernel_9p4xvc__sme_get_output_height_tile(void);
+XNN_INTERNAL void xnn_f32_dwconv_minmax_ukernel_9p4xvc__sme(
+    const void* input, const void* packed_weights, void* output,
+    size_t input_height_stride, size_t input_pixel_stride,
+    size_t output_height_stride, size_t output_pixel_stride,
+    size_t valid_input_rows, size_t valid_output_rows,
+    size_t input_padding_left, size_t input_padding_top, float padding_value,
+    float output_min, float output_max);
+#endif  // XNN_ARCH_ARM64 && XNN_ENABLE_ARM_SME && XNN_ENABLE_ARM_SME_ACLE
+
+#if XNN_ARCH_ARM64 && XNN_ENABLE_ARM_SME2 && XNN_ENABLE_ARM_SME_ACLE
+XNN_INTERNAL size_t
+xnn_f32_dwconv_minmax_ukernel_9p1vc__sme2_get_channel_tile(void);
+XNN_INTERNAL size_t
+xnn_f32_dwconv_minmax_ukernel_9p4xvc__sme2_get_channel_tile(void);
+XNN_INTERNAL size_t
+xnn_f32_dwconv_minmax_ukernel_9p4xvc__sme2_get_output_height_tile(void);
+XNN_INTERNAL void xnn_f32_dwconv_minmax_ukernel_9p4xvc__sme2(
+    const void* input, const void* packed_weights, void* output,
+    size_t input_height_stride, size_t input_pixel_stride,
+    size_t output_height_stride, size_t output_pixel_stride,
+    size_t valid_input_rows, size_t valid_output_rows,
+    size_t input_padding_left, size_t input_padding_top, float padding_value,
+    float output_min, float output_max);
+#endif  // XNN_ARCH_ARM64 && XNN_ENABLE_ARM_SME2 && XNN_ENABLE_ARM_SME_ACLE
+
+#define XNN_UKERNEL(arch_flags, fn_name, c_block, adj_c_block, cr, kr,         \
+                    datatype, weights_type, params_type, init_fn)              \
+  XNN_INTERNAL void fn_name(                                                   \
+      size_t channels, size_t output_width, const void** input,                \
+      const void* weights, void* output, intptr_t input_stride,                \
+      size_t output_increment, size_t input_offset, size_t input_pixel_stride, \
+      const void* zero, const void* params);
+#include "src/f16-dwconv/f16-dwconv-minmax.inc"
+#include "src/f32-dwconv/f32-dwconv-minmax.inc"
+#include "src/f32-dwconv/f32-dwconv.inc"
+#include "src/qs8-dwconv/qs8-dwconv-minmax-fp32.inc"
+#include "src/qs8-dwconv/qs8-dwconv-minmax-rndnu.inc"
+#include "src/qs8-qc8w-dwconv/qs8-qc8w-dwconv-minmax-fp32.inc"
+#include "src/qu8-dwconv/qu8-dwconv-minmax-fp32.inc"
+#include "src/qu8-dwconv/qu8-dwconv-minmax-rndnu.inc"
+#undef XNN_UKERNEL
+
+#define XNN_UKERNEL(arch_flags, fn_name, c_block, adj_c_block, cr, kr,         \
+                    datatype, weights_type, params_type, init_fn)              \
+  XNN_INTERNAL void fn_name(                                                   \
+      size_t channels, size_t output_width, const void** input,                \
+      const void* weights, void* output, intptr_t input_stride,                \
+      size_t output_increment, size_t input_offset, size_t input_pixel_stride, \
+      const void* zero, const void* params);
+#include "src/bf16-f32-dwconv/bf16-f32-dwconv-minmax.inc"
+#undef XNN_UKERNEL
+
+#define DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(fn_name)    \
+  XNN_INTERNAL void fn_name(size_t input_height, size_t input_width, \
+                            const void* input, const void* weights,  \
+                            const void* zero, void* output,          \
+                            uint32_t padding_top, const void* params);
+
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__aarch64_neonfma_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__neon_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_1x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_1x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_1x1_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_1x1_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_2x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_2x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_3x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_4x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_5x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__scalar_6x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__sse_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__ssse3_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_loadsplat_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_arm_splat_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_loadsplat_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__wasmsimd_x86_splat_6x4)
+
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__aarch64_neonfma_6x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__neon_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_1x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_1x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_1x1_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_1x1_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_2x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_2x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_3x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__scalar_4x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__sse_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_loadsplat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_arm_splat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_loadsplat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__wasmsimd_x86_splat_4x4)
+
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__aarch64_neonfma_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__neon_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_5x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_6x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_7x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_8x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_1x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_2x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_3x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3p1__rvv_4x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_5x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_6x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_7x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_8x1v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_1x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_2x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_3x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_3x3s2p1__rvv_4x2v)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_1x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_1x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_1x1_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_1x1_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_1x1_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_2x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_2x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_2x1_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_3x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__scalar_3x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__sse_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_loadsplat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_arm_splat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_loadsplat_5x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_4x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_4x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5p2__wasmsimd_x86_splat_5x4)
+
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__aarch64_neonfma_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__neon_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_1x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_1x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_1x1_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_1x1_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_1x1_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_2x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_2x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_2x1_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_3x1)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__scalar_3x1_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__sse_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_loadsplat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_arm_splat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_loadsplat_3x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_1x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_1x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_1x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_1x4_acc4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_1x4_acc5)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_2x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_2x4_acc2)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_2x4_acc3)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_3x4)
+DECLARE_F32_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f32_dwconv2d_chw_ukernel_5x5s2p2__wasmsimd_x86_splat_3x4_acc2)
+
+#define DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(fn_name)    \
+  XNN_INTERNAL void fn_name(size_t input_height, size_t input_width, \
+                            const void* input, const void* weights,  \
+                            const void* zero, void* output,          \
+                            uint32_t padding_top, const void* params);
+
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_1x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_1x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_1x8_acc3)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_1x8_acc4)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_2x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_2x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_3x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_4x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_5x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3p1__neonfp16arith_6x8)
+
+#define DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(fn_name)    \
+  XNN_INTERNAL void fn_name(size_t input_height, size_t input_width, \
+                            const void* input, const void* weights,  \
+                            const void* zero, void* output,          \
+                            uint32_t padding_top, const void* params);
+
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_1x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_1x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_1x8_acc3)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_1x8_acc4)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_2x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_2x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_3x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_3x3s2p1__neonfp16arith_4x8)
+
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_1x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_1x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_1x8_acc3)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_1x8_acc4)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_1x8_acc5)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_2x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_2x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_2x8_acc3)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_3x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_3x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_4x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_4x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5p2__neonfp16arith_5x8)
+
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_1x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_1x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_1x8_acc3)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_1x8_acc4)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_1x8_acc5)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_2x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_2x8_acc2)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_2x8_acc3)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_3x8)
+DECLARE_F16_DWCONV2D_CHW_MINMAX_UKERNEL_FUNCTION(
+    xnn_f16_dwconv2d_chw_ukernel_5x5s2p2__neonfp16arith_3x8_acc2)
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
+
+#endif  // XNNPACK_SRC_XNNPACK_DWCONV_H_
