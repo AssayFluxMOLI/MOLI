@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <cmath>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
@@ -62,7 +63,7 @@ bool resolve_input(const engine::Payload& inputs,
 }
 
 bool resolve_output(const engine::Payload& inputs, const fs::path& root,
-                    fs::path& resolved, std::string& error) {
+                    fs::path& resolved, std::string& error, const std::string& extension = ".mp4") {
     if (!inputs.is_object() || !inputs.contains("output_path") ||
         !inputs["output_path"].is_string()) {
         error = "output_path must be a string";
@@ -70,8 +71,8 @@ bool resolve_output(const engine::Payload& inputs, const fs::path& root,
     }
     const fs::path requested(inputs["output_path"].get<std::string>());
     if (!requested.is_absolute() || requested.filename().empty() ||
-        requested.extension() != ".mp4") {
-        error = "output_path must be an absolute .mp4 file path";
+        requested.extension() != extension) {
+        error = "output_path must be an absolute file path with extension " + extension;
         return false;
     }
     std::error_code ec;
@@ -113,6 +114,12 @@ bool probe_media(process::Runner& runner, const FfmpegConfig& config,
         return false;
     }
     return true;
+}
+
+bool has_audio_stream(const engine::Payload& metadata) {
+    for (const auto& stream : metadata["streams"])
+        if (stream.is_object() && stream.value("codec_type", std::string{}) == "audio") return true;
+    return false;
 }
 
 bool has_video_stream(const engine::Payload& metadata) {
@@ -211,8 +218,13 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
     std::vector<SourceClip> clips;
     const engine::Payload* clip_array = nullptr;
     if (inputs.contains("clips") && inputs["clips"].is_array()) clip_array = &inputs["clips"];
-    else if (context.previous_output && context.previous_output->contains("clips") &&
-             context.previous_output->at("clips").is_array()) clip_array = context.previous_output;
+    if (!clip_array && inputs.contains("timeline_step_id") && inputs["timeline_step_id"].is_string()) {
+        const auto it = context.prior_outputs.find(inputs["timeline_step_id"].get<std::string>());
+        if (it != context.prior_outputs.end() && it->second.contains("clips") && it->second["clips"].is_array())
+            clip_array = &it->second;
+    }
+    if (!clip_array && context.previous_output && context.previous_output->contains("clips") &&
+        context.previous_output->at("clips").is_array()) clip_array = context.previous_output;
     if (clip_array) {
         const auto& list = clip_array->at("clips");
         if (list.empty() || list.size() > 128)
@@ -304,10 +316,30 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
     render.executable_id = config_.ffmpeg_command_id;
     render.timeout = config_.timeout;
     render.output_limit_bytes = 256U * 1024U;
+    std::optional<fs::path> audio_mix;
+    if (inputs.contains("audio_mix_step_id") && inputs["audio_mix_step_id"].is_string()) {
+        const auto it = context.prior_outputs.find(inputs["audio_mix_step_id"].get<std::string>());
+        if (it == context.prior_outputs.end() || !it->second.contains("output_path") ||
+            !it->second["output_path"].is_string())
+            return engine::ToolResult::fail("The requested audio mix step has no output_path");
+        std::error_code audio_ec;
+        const fs::path requested_audio(it->second["output_path"].get<std::string>());
+        const auto canonical_audio = fs::canonical(requested_audio, audio_ec);
+        if (audio_ec || !fs::is_regular_file(canonical_audio, audio_ec) || audio_ec ||
+            !is_within(canonical_audio, output_root_))
+            return engine::ToolResult::fail("Audio mix artifact is unavailable or outside the configured output root");
+        audio_mix = canonical_audio;
+    }
     render.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-n",
-        "-f", "concat", "-safe", "0", "-i", manifest_path.string(),
-        "-map", "0:v:0", "-map", "0:a?", "-c:v", "mpeg4", "-q:v", "5",
-        "-c:a", "aac", "-movflags", "+faststart", "-f", "mp4", output.string()};
+        "-f", "concat", "-safe", "0", "-i", manifest_path.string()};
+    if (audio_mix) {
+        render.arguments.insert(render.arguments.end(), {"-i", audio_mix->string(),
+            "-map", "0:v:0", "-map", "1:a:0", "-shortest"});
+    } else {
+        render.arguments.insert(render.arguments.end(), {"-map", "0:v:0", "-map", "0:a?"});
+    }
+    render.arguments.insert(render.arguments.end(), {"-c:v", "mpeg4", "-q:v", "5",
+        "-c:a", "aac", "-movflags", "+faststart", "-f", "mp4", output.string()});
     const auto rendered = runner_.run(render, context.cancellation);
     if (!rendered.launched || rendered.exit_code != 0 || rendered.timed_out || rendered.cancelled) {
         std::error_code ignored;
@@ -337,6 +369,117 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
         {"size_bytes", bytes}, {"requested_duration_seconds", requested_duration},
         {"duration_seconds", media_duration(output_metadata)}, {"clip_count", clips.size()},
         {"metadata", std::move(output_metadata)}, {"validated", true}});
+}
+
+
+WaveWorker::WaveWorker(process::Runner runner, FfmpegConfig config)
+    : runner_(std::move(runner)), config_(std::move(config)) {
+    initialize_roots(config_, input_roots_, output_root_);
+}
+std::string WaveWorker::name() const { return "ffmpeg.audio.mix"; }
+std::string WaveWorker::codename() const { return "WAVE"; }
+std::string WaveWorker::description() const {
+    return "Trim, gain-adjust and mix multiple audio sources into a validated AAC artifact";
+}
+engine::Payload WaveWorker::input_schema() const {
+    engine::Payload schema = engine::Payload::object();
+    schema["type"] = "object";
+    schema["required"] = engine::Payload::array({"tracks", "output_path"});
+    schema["properties"] = engine::Payload::object();
+    schema["properties"]["output_path"] = {{"type", "string"}, {"format", "absolute-m4a-path"}};
+    schema["properties"]["tracks"] = {
+        {"type", "array"}, {"minItems", 1}, {"maxItems", 32},
+        {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}
+    };
+    return schema;
+}
+engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const engine::Payload& inputs) {
+    fs::path output;
+    std::string error;
+    if (!resolve_output(inputs, output_root_, output, error, ".m4a"))
+        return engine::ToolResult::fail(error);
+    if (!inputs.contains("tracks") || !inputs["tracks"].is_array() ||
+        inputs["tracks"].empty() || inputs["tracks"].size() > 32)
+        return engine::ToolResult::fail("WAVE requires between 1 and 32 audio tracks");
+
+    std::vector<fs::path> sources;
+    std::ostringstream filter;
+    filter.imbue(std::locale::classic());
+    for (std::size_t i = 0; i < inputs["tracks"].size(); ++i) {
+        if (context.cancellation.stop_requested())
+            return engine::ToolResult::fail("Audio mix cancelled");
+        const auto& track = inputs["tracks"][i];
+        fs::path source;
+        if (!resolve_input(track, input_roots_, source, error)) return engine::ToolResult::fail(error);
+        if (!track.contains("start_seconds") || !track["start_seconds"].is_number() ||
+            !track.contains("duration_seconds") || !track["duration_seconds"].is_number())
+            return engine::ToolResult::fail("Each audio track requires numeric start_seconds and duration_seconds");
+        const double start = track["start_seconds"].get<double>();
+        const double duration = track["duration_seconds"].get<double>();
+        const double gain = track.value("gain_db", 0.0);
+        const int delay = track.value("delay_ms", 0);
+        if (!std::isfinite(start) || !std::isfinite(duration) || !std::isfinite(gain) ||
+            start < 0.0 || duration <= 0.0 || duration > 86400.0 ||
+            gain < -60.0 || gain > 12.0 || delay < 0 || delay > 60000)
+            return engine::ToolResult::fail("Audio track timing, gain or delay is outside supported bounds");
+        engine::Payload metadata;
+        if (!probe_media(runner_, config_, source, metadata, error, context.cancellation))
+            return engine::ToolResult::fail(error);
+        if (!has_audio_stream(metadata) || duration_of(metadata) <= 0.0 ||
+            start + duration > duration_of(metadata) + 0.05)
+            return engine::ToolResult::fail("An audio track has no audio stream or exceeds its source duration");
+        process::Request input_probe;
+        (void)input_probe;
+        sources.push_back(source);
+        filter << "[" << i << ":a:0]atrim=start=" << decimal(start)
+               << ":duration=" << decimal(duration)
+               << ",asetpts=PTS-STARTPTS,volume=" << decimal(gain)
+               << "dB,adelay=delays=" << delay << ":all=1[a" << i << "];";
+    }
+    for (std::size_t i = 0; i < sources.size(); ++i) filter << "[a" << i << "]";
+    filter << "amix=inputs=" << sources.size()
+           << ":duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95[outa]";
+
+    process::Request render;
+    render.executable_id = config_.ffmpeg_command_id;
+    render.timeout = config_.timeout;
+    render.output_limit_bytes = 256U * 1024U;
+    render.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-n"};
+    for (const auto& source : sources) {
+        render.arguments.push_back("-i");
+        render.arguments.push_back(source.string());
+    }
+    render.arguments.insert(render.arguments.end(), {"-filter_complex", filter.str(),
+        "-map", "[outa]", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+        "-f", "ipod", output.string()});
+    const auto rendered = runner_.run(render, context.cancellation);
+    if (!rendered.launched || rendered.exit_code != 0 || rendered.timed_out || rendered.cancelled) {
+        std::error_code ignored;
+        fs::remove(output, ignored);
+        error = rendered.error.empty() ? "FFmpeg audio mix failed" : rendered.error;
+        if (!rendered.output.empty()) error += ": " + rendered.output;
+        return engine::ToolResult::fail(error);
+    }
+    std::error_code ec;
+    if (!fs::is_regular_file(output, ec) || ec || fs::file_size(output, ec) == 0 || ec) {
+        fs::remove(output, ec);
+        return engine::ToolResult::fail("WAVE did not produce a non-empty regular audio artifact");
+    }
+    engine::Payload output_metadata;
+    if (!probe_media(runner_, config_, output, output_metadata, error, context.cancellation) ||
+        !has_audio_stream(output_metadata) || duration_of(output_metadata) <= 0.0) {
+        fs::remove(output, ec);
+        return engine::ToolResult::fail(error.empty() ? "Mixed audio artifact failed media validation" : error);
+    }
+    const auto bytes = fs::file_size(output, ec);
+    if (ec) {
+        fs::remove(output, ec);
+        return engine::ToolResult::fail("Unable to inspect mixed audio artifact size");
+    }
+    return engine::ToolResult::ok({{"worker", "WAVE"}, {"output_path", output.string()},
+        {"size_bytes", bytes}, {"track_count", sources.size()},
+        {"duration_seconds", duration_of(output_metadata)}, {"validated", true},
+        {"metadata", std::move(output_metadata)}});
 }
 
 } // namespace moli::media

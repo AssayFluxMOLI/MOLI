@@ -17,6 +17,8 @@ int main() {
     const auto source = root / "source.mp4";
     const auto output = root / "rendered.mp4";
     const auto timeline_output = root / "timeline-rendered.mp4";
+    const auto mixed_audio = root / "mixed-audio.m4a";
+    const auto final_output = root / "final-with-audio.mp4";
 
     moli::process::Policy policy;
     policy.executables = {{"ffmpeg", "/usr/bin/ffmpeg"}, {"ffprobe", "/usr/bin/ffprobe"}};
@@ -70,6 +72,7 @@ int main() {
     timeline_config.input_roots = {root};
     timeline_config.timeout = 60s;
     moli::media::OrbitWorker orbit(runner, timeline_config);
+    moli::media::WaveWorker wave(runner, config);
     const auto timeline_result = orbit.execute(context, {
         {"name", "two sequential cuts"},
         {"clips", moli::engine::Payload::array({
@@ -88,10 +91,10 @@ int main() {
     assert(timeline_rendered.outputs.at("validated") == true);
     assert(fs::is_regular_file(timeline_output) && fs::file_size(timeline_output) > 0);
 
-    // Exercise the complete registered-worker path: ORBIT output is handed
-    // directly to FORGE as the immediately preceding step's structured result.
+    // Exercise ORBIT -> WAVE -> FORGE with cross-step output references.
     moli::engine::ToolRegistry registry;
     registry.add(std::make_shared<moli::media::OrbitWorker>(runner, timeline_config));
+    registry.add(std::make_shared<moli::media::WaveWorker>(runner, config));
     registry.add(std::make_shared<moli::media::ForgeWorker>(runner, config));
     moli::engine::EngineOptions engine_options;
     engine_options.memory_probe = [] {
@@ -101,9 +104,8 @@ int main() {
             256ULL * 1024ULL * 1024ULL, true};
     };
     moli::engine::Engine engine(registry, {}, engine_options);
-    const auto engine_output = root / "engine-pipeline.mp4";
     moli::engine::JobRequest pipeline_job{
-        "orbit-forge-pipeline", "build and render a two-clip video", moli::engine::Payload::object()};
+        "orbit-wave-forge-pipeline", "build a two-clip video with a mixed audio bed", moli::engine::Payload::object()};
     moli::engine::JobPlan pipeline_plan{{
         {"timeline", "ORBIT", {
             {"name", "engine integration timeline"},
@@ -112,15 +114,28 @@ int main() {
                 {{"input_path", source.string()}, {"start_seconds", 0.4}, {"duration_seconds", 0.2}}
             })}
         }, 1},
-        {"render", "FORGE", {{"output_path", engine_output.string()}}, 1}
+        {"audio", "WAVE", {
+            {"output_path", mixed_audio.string()},
+            {"tracks", moli::engine::Payload::array({
+                {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.4}, {"gain_db", -3.0}},
+                {{"input_path", source.string()}, {"start_seconds", 0.2}, {"duration_seconds", 0.4}, {"gain_db", -6.0}, {"delay_ms", 50}}
+            })}
+        }, 1},
+        {"render", "FORGE", {
+            {"output_path", final_output.string()},
+            {"timeline_step_id", "timeline"},
+            {"audio_mix_step_id", "audio"}
+        }, 1}
     }};
     const auto pipeline = engine.run(pipeline_job, pipeline_plan);
     assert(pipeline.success);
-    assert(pipeline.steps.size() == 2);
+    assert(pipeline.steps.size() == 3);
     assert(pipeline.outputs.at("timeline").at("worker") == "ORBIT");
+    assert(pipeline.outputs.at("audio").at("worker") == "WAVE");
     assert(pipeline.outputs.at("render").at("worker") == "FORGE");
     assert(pipeline.outputs.at("render").at("clip_count") == 2);
-    assert(fs::is_regular_file(engine_output) && fs::file_size(engine_output) > 0);
+    assert(fs::is_regular_file(mixed_audio) && fs::file_size(mixed_audio) > 0);
+    assert(fs::is_regular_file(final_output) && fs::file_size(final_output) > 0);
 
     const auto outside = root.parent_path() / "outside.mp4";
     const auto denied = lens.execute(context, {{"input_path", outside.string()}});
