@@ -2,6 +2,7 @@
 #include <cassert>
 #include <memory>
 #include <string>
+#include <utility>
 using namespace moli::engine;
 namespace {
 class EchoTool final:public Tool {
