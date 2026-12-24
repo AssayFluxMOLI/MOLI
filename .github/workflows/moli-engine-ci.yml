@@ -2,6 +2,15 @@ name: MOLI Engine and Upstream Audit
 on:
   push:
     branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "include/**"
+      - "src/**"
+      - "tests/**"
+      - "tools/models/**"
+      - "tools/audit_upstream.py"
+      - ".github/workflows/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,6 +62,38 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: moli-engine-diagnostics
+          path: build-artifacts/
+          if-no-files-found: warn
+  sanitizers:
+    name: ASan and UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
+      - name: Configure ASan/UBSan build
+        env:
+          CXXFLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
+          LDFLAGS: -fsanitize=address,undefined
+        run: |
+          set -o pipefail
+          mkdir -p build-artifacts
+          cmake -S . -B build-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON 2>&1 | tee build-artifacts/sanitizer-configure.log
+      - name: Build
+        run: set -o pipefail; cmake --build build-sanitized --parallel 2 2>&1 | tee build-artifacts/sanitizer-build.log
+      - name: Run tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: set -o pipefail; ctest --test-dir build-sanitized --output-on-failure 2>&1 | tee build-artifacts/sanitizer-ctest.log
+      - name: Upload sanitizer diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: moli-sanitizer-diagnostics
           path: build-artifacts/
           if-no-files-found: warn
   upstream-structure:
