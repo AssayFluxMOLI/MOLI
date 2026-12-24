@@ -1,0 +1,59 @@
+import hashlib, json, tempfile, unittest
+from pathlib import Path
+from granite_infer import load_contract, parse_request
+
+class GraniteInferenceContractTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.model = self.root / "model.onnx"
+        self.model.write_bytes(b"test-model")
+        self.features = ["memory_total_bytes", "memory_available_bytes", "process_memory_bytes"]
+        self.manifest = self.root / "manifest.json"
+        self.write_manifest()
+    def tearDown(self):
+        self.temp.cleanup()
+    def write_manifest(self, **overrides):
+        data = {
+            "onnx_sha256": hashlib.sha256(self.model.read_bytes()).hexdigest(),
+            "input": {"name": "past_values", "features": self.features, "context_length": 512, "channels": 3},
+            "output": {"name": "prediction_outputs", "forecast_horizon": 96},
+            "validation": {"onnx_checker": "passed", "onnxruntime_cpu": "passed", "pytorch_parity": "passed"},
+        }
+        data.update(overrides)
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+    def test_loads_valid_contract_and_verifies_model_hash(self):
+        self.assertEqual(load_contract(self.manifest, self.model), {"features": self.features, "context": 512, "channels": 3, "horizon": 96})
+    def test_rejects_model_hash_mismatch(self):
+        self.model.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            load_contract(self.manifest, self.model)
+    def test_rejects_unvalidated_manifest(self):
+        self.write_manifest(validation={"onnx_checker": "passed"})
+        with self.assertRaisesRegex(ValueError, "validations"):
+            load_contract(self.manifest, self.model)
+    def test_rejects_feature_count_mismatch(self):
+        self.write_manifest(input={"name": "past_values", "features": self.features, "context_length": 512, "channels": 2})
+        with self.assertRaisesRegex(ValueError, "channel count"):
+            load_contract(self.manifest, self.model)
+    def test_request_requires_exact_feature_order_and_shape(self):
+        contract = load_contract(self.manifest, self.model)
+        request = {"features": self.features, "past_values": [[1, 2, 3]] * 512}
+        self.assertEqual(parse_request(json.dumps(request).encode(), contract).shape, (1, 512, 3))
+        request["features"] = list(reversed(self.features))
+        with self.assertRaisesRegex(ValueError, "feature order"):
+            parse_request(json.dumps(request).encode(), contract)
+    def test_rejects_nonfinite_and_boolean_values(self):
+        contract = load_contract(self.manifest, self.model)
+        for bad in (float("nan"), True, "42"):
+            request = {"features": self.features, "past_values": [[1, 2, 3]] * 512}
+            request["past_values"][0][0] = bad
+            with self.subTest(value=bad), self.assertRaisesRegex(ValueError, "finite JSON numbers"):
+                parse_request(json.dumps(request).encode(), contract)
+    def test_rejects_wrong_context_length(self):
+        contract = load_contract(self.manifest, self.model)
+        with self.assertRaisesRegex(ValueError, "exactly 512"):
+            parse_request(json.dumps({"features": self.features, "past_values": [[1, 2, 3]] * 511}).encode(), contract)
+
+if __name__ == "__main__":
+    unittest.main()
