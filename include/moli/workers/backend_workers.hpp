@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -88,10 +89,12 @@ struct BuiltinWorkerConfig {
     CommandWorkerSpec chroma;
     CommandWorkerSpec denoise;
     std::filesystem::path scribe_output_root;
+    // Optional advisory telemetry forecaster. Configure only after exporting the pinned ONNX model.
+    std::optional<CommandWorkerSpec> granite;
 };
 
 // Registers ORBIT, LENS, WAVE, FORGE, the eight configured command-backed workers,
-// and the native SCRIBE worker. SAGE is a JobPlanner, not a media Tool, and is separate.
+// and the native SCRIBE worker. GRANITE is added only when configured; SAGE is a separate JobPlanner.
 void register_builtin_workers(engine::ToolRegistry& registry,
                               const process::Runner& runner,
                               const BuiltinWorkerConfig& config);
