@@ -1,4 +1,5 @@
 #include "moli/media/ffmpeg_workers.hpp"
+#include "moli/media/orbit_worker.hpp"
 
 #include <algorithm>
 #include <cmath>

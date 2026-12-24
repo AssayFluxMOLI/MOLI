@@ -1,0 +1,71 @@
+#include "moli/media/orbit_worker.hpp"
+
+#include <cassert>
+#include <chrono>
+#include <filesystem>
+#include <string>
+#include <unistd.h>
+
+using namespace std::chrono_literals;
+namespace fs = std::filesystem;
+
+int main() {
+    const auto root = fs::temp_directory_path() / ("moli-orbit-" + std::to_string(::getpid()));
+    fs::create_directories(root);
+    const auto source = root / "source.mp4";
+
+    moli::process::Policy policy;
+    policy.executables = {{"ffmpeg", "/usr/bin/ffmpeg"}, {"ffprobe", "/usr/bin/ffprobe"}};
+    policy.default_timeout = 60s;
+    policy.maximum_timeout = 120s;
+    policy.maximum_output_bytes = 2U * 1024U * 1024U;
+    policy.maximum_argument_bytes = 64U * 1024U;
+    moli::process::Runner runner(policy);
+
+    moli::process::Request fixture;
+    fixture.executable_id = "ffmpeg";
+    fixture.timeout = 60s;
+    fixture.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-y",
+        "-f", "lavfi", "-i", "testsrc=size=128x72:rate=12", "-t", "2",
+        "-c:v", "mpeg4", source.string()};
+    const auto generated = runner.run(fixture);
+    assert(generated.launched && generated.exit_code == 0);
+
+    moli::media::TimelineConfig config;
+    config.input_roots = {root};
+    config.frame_rate = 24.0;
+    config.timeout = 60s;
+    moli::media::OrbitWorker orbit(runner, config);
+    moli::engine::JobRequest job{"orbit-test", "build a two-clip timeline", moli::engine::Payload::object()};
+    moli::engine::Step step{"timeline", "ORBIT", moli::engine::Payload::object(), 1};
+    const moli::engine::StepOutputs prior;
+    const moli::engine::ToolContext context{job, step, prior, {}};
+
+    const auto built = orbit.execute(context, {
+        {"name", "Two clip edit"},
+        {"clips", moli::engine::Payload::array({
+            {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.5}},
+            {{"input_path", source.string()}, {"start_seconds", 0.75}, {"duration_seconds", 0.5}}
+        })}
+    });
+    assert(built.success);
+    assert(built.outputs.at("worker") == "ORBIT");
+    assert(built.outputs.at("clip_count") == 2);
+    assert(built.outputs.at("duration_seconds").get<double>() == 1.0);
+    const auto& document = built.outputs.at("otio_document");
+    assert(document.at("OTIO_SCHEMA") == "Timeline.1");
+    assert(document.at("tracks").at("children").at(0).at("children").size() == 2);
+    assert(document.at("tracks").at("children").at(0).at("children").at(1)
+        .at("source_range").at("start_time").at("value").get<double>() == 18.0);
+
+    const auto invalid = orbit.execute(context, {
+        {"name", "Invalid range"},
+        {"clips", moli::engine::Payload::array({
+            {{"input_path", source.string()}, {"start_seconds", 1.9}, {"duration_seconds", 1.0}}
+        })}
+    });
+    assert(!invalid.success);
+
+    fs::remove_all(root);
+    return 0;
+}

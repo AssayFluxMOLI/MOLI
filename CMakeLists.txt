@@ -22,7 +22,7 @@ target_compile_features(moli_engine PUBLIC cxx_std_20)
 
 if(MOLI_BUILD_TESTS)
   enable_testing()
-  foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests ffmpeg_worker_tests)
+  foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests ffmpeg_worker_tests orbit_worker_tests)
     set(test_executable "moli_${test_target}")
     add_executable(${test_executable} tests/${test_target}.cpp)
     target_link_libraries(${test_executable} PRIVATE MOLI::Engine)
