@@ -150,7 +150,7 @@ int main() {
                   "d=json.load(open(a.input, encoding='utf-8'))\n"
                   "assert d['features']==['total_bytes','available_bytes','process_bytes']\n"
                   "assert len(d['past_values'])==512\n"
-                  "json.dump({'features':d['features'],'forecast':[[1.0,2.0,3.0]]}, open(a.output,'x',encoding='utf-8'))\n";
+                  "json.dump({'available':True,'features':d['features'],'forecast':[[1.0,2.0,3.0]]}, open(a.output,'x',encoding='utf-8'))\n";
     }
     auto granite_spec = moli::workers::CommandWorkerSpec{};
     granite_spec.name = "telemetry.granite.forecast";
