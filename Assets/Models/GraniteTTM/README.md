@@ -47,4 +47,4 @@ Before production activation, also validate latency, peak memory and forecast er
 
 Predictions are advisory only. The deterministic C++ controller remains authoritative for memory budgets, admission, worker permissions, queue state, cancellation and recovery. Fall back to deterministic scheduling whenever model loading, inference or validation fails.
 
-The export dependencies are development-time only; MOLI's production inference remains C++ with ONNX Runtime.
+The export dependencies are development-time only. **The ONNX artifact is not yet loaded by MOLI's C++ engine:** ONNX Runtime is present as an upstream source mirror, but the Granite inference adapter, native runtime linkage, manifest compatibility checks, and scheduler integration are not yet implemented. Until those pieces are built and validated, this model is an exported/tested asset only, not an active runtime feature.
