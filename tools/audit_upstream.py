@@ -13,15 +13,22 @@ import os
 from pathlib import Path
 
 PROJECTS = [
-    "MOLI 01 - CLI11", "MOLI 02 - FAISS", "MOLI 03 - FFMPEG",
-    "MOLI 04 - FLATBUFFERS", "MOLI 05 - FMT", "MOLI 06 - GGML",
-    "MOLI 07 - GOOGLE BENCHMARK", "MOLI 08 - GOOGLETEST",
-    "MOLI 09 - LIBPLACEBO", "MOLI 10 - LLAMA.CPP", "MOLI 11 - MEDIAPIPE",
-    "MOLI 12 - NLOHMANN-JSON", "MOLI 13 - ONNX RUNTIME", "MOLI 14 - OPEN3D",
-    "MOLI 15 - OPENCV", "MOLI 16 - OPENTIMELINEIO", "MOLI 17 - REAL-ESRGAN",
-    "MOLI 18 - RIFE", "MOLI 19 - RNNOISE", "MOLI 20 - SAM2",
-    "MOLI 21 - SENTENCEPIECE", "MOLI 22 - SPDLOG", "MOLI 23 - TASKFLOW",
-    "MOLI 24 - WHISPER.CPP", "MOLI 25 - XNNPACK",
+    "AI/Compute/GGML",
+    "AI/Inference/ONNXRuntime", "AI/Inference/llama.cpp",
+    "AI/Language/SentencePiece", "AI/Pipelines/MediaPipe",
+    "AI/Search/FAISS", "AI/Speech/whisper.cpp",
+    "AI/Workers/RealESRGAN", "AI/Workers/RIFE", "AI/Workers/SAM2",
+    "Audio/Processing/RNNoise",
+    "Core/Diagnostics/spdlog",
+    "Core/Serialization/FlatBuffers", "Core/Serialization/nlohmann-json",
+    "Core/Utilities/fmt",
+    "Developer/Benchmarking/GoogleBenchmark",
+    "Developer/CLI/CLI11", "Developer/Testing/GoogleTest",
+    "Execution/Taskflow",
+    "Media/Codecs/FFmpeg", "Media/GPUProcessing/libplacebo",
+    "Performance/CPUAcceleration/XNNPACK",
+    "Timeline/OpenTimelineIO",
+    "Vision/3D/Open3D", "Vision/ComputerVision/OpenCV",
 ]
 BUILD_MARKERS = {
     "CMakeLists.txt", "Makefile", "meson.build", "BUILD", "BUILD.bazel",
@@ -91,7 +98,7 @@ def audit_project(root: Path, name: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--root", type=Path, default=Path("upstream"))
+    parser.add_argument("--root", type=Path, default=Path("third_party"))
     parser.add_argument("--output", type=Path, default=Path("upstream-audit.json"))
     args = parser.parse_args()
 
