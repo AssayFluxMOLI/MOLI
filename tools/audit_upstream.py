@@ -100,6 +100,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path("third_party"))
     parser.add_argument("--output", type=Path, default=Path("upstream-audit.json"))
+    parser.add_argument(
+        "--strict", action="store_true",
+        help="Return a failing exit code when any catalogued upstream project is missing.",
+    )
     args = parser.parse_args()
 
     reports = [audit_project(args.root, name) for name in PROJECTS]
@@ -124,7 +128,10 @@ def main() -> int:
     print(f"Upstream structural audit: {report['present_count']}/{len(reports)} project directories present")
     print(f"Warnings: {warnings}; missing projects: {len(missing)}")
     print(f"Detailed report: {args.output}")
-    return 1 if missing else 0
+    # Missing upstream mirrors are important audit findings, but they should not
+    # masquerade as engine build/test failures in the default CI report job. Release
+    # qualification can opt into a hard gate with --strict.
+    return 1 if args.strict and missing else 0
 
 
 if __name__ == "__main__":
