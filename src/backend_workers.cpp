@@ -333,18 +333,24 @@ engine::JobPlan LlamaPlanner::create_plan(const engine::JobRequest& job,
 void register_builtin_workers(engine::ToolRegistry& registry,
                               const process::Runner& runner,
                               const BuiltinWorkerConfig& config) {
-    auto add = [&](const CommandWorkerSpec& spec) {
+    registry.add(std::make_shared<media::OrbitWorker>(runner, config.timeline));
+    registry.add(std::make_shared<media::LensWorker>(runner, config.ffmpeg));
+    registry.add(std::make_shared<media::WaveWorker>(runner, config.ffmpeg));
+    registry.add(std::make_shared<media::ForgeWorker>(runner, config.ffmpeg));
+    auto add = [&](const CommandWorkerSpec& spec, const std::string& expected_codename) {
+        if (spec.codename != expected_codename)
+            throw std::invalid_argument("backend spec codename must be " + expected_codename);
         registry.add(std::make_shared<CommandWorker>(runner, spec));
     };
-    add(config.pixel);
-    add(config.vox);
+    add(config.pixel, "PIXEL");
+    add(config.vox, "VOX");
     registry.add(std::make_shared<ScribeWorker>(config.scribe_output_root));
-    add(config.vision);
-    add(config.track);
-    add(config.flow);
-    add(config.upscale);
-    add(config.chroma);
-    add(config.denoise);
+    add(config.vision, "VISION");
+    add(config.track, "TRACK");
+    add(config.flow, "FLOW");
+    add(config.upscale, "UPSCALE");
+    add(config.chroma, "CHROMA");
+    add(config.denoise, "DENOISE");
 }
 
 } // namespace moli::workers
