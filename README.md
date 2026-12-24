@@ -6,9 +6,9 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 
 ## Central engine
 
-- include/moli/engine/engine.hpp — public job, plan, tool, registry, event, and result interfaces.
-- src/engine.cpp — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
-- tests/engine_tests.cpp — tests for hand-off, retry, failure stopping, preflight validation, and observer isolation.
+- `include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
+- `src/engine.cpp` — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
+- `tests/engine_tests.cpp` — tests for hand-off, retry, failure stopping, preflight validation, and observer isolation.
 
 ### Execution model
 
@@ -29,48 +29,46 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
-## Upstream projects
+## Third-party source catalogue
 
-The following 25 projects are vendored under upstream/, in alphabetical order. Each directory follows the MOLI NN - PROJECT NAME naming convention.
+The 25 mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/README.md](third_party/README.md).
 
-| Number | Project |
-|---:|---|
-| 01 | CLI11 |
-| 02 | FAISS |
-| 03 | FFMPEG |
-| 04 | FLATBUFFERS |
-| 05 | FMT |
-| 06 | GGML |
-| 07 | GOOGLE BENCHMARK |
-| 08 | GOOGLETEST |
-| 09 | LIBPLACEBO |
-| 10 | LLAMA.CPP |
-| 11 | MEDIAPIPE |
-| 12 | NLOHMANN-JSON |
-| 13 | ONNX RUNTIME |
-| 14 | OPEN3D |
-| 15 | OPENCV |
-| 16 | OPENTIMELINEIO |
-| 17 | REAL-ESRGAN |
-| 18 | RIFE |
-| 19 | RNNOISE |
-| 20 | SAM2 |
-| 21 | SENTENCEPIECE |
-| 22 | SPDLOG |
-| 23 | TASKFLOW |
-| 24 | WHISPER.CPP |
-| 25 | XNNPACK |
+| Category | Projects |
+|---|---|
+| AI compute | GGML |
+| AI inference | llama.cpp, ONNX Runtime |
+| AI language | SentencePiece |
+| AI pipelines | MediaPipe |
+| AI search | FAISS |
+| AI speech | whisper.cpp |
+| AI workers | Real-ESRGAN, RIFE, SAM2 |
+| Audio processing | RNNoise |
+| Core diagnostics | spdlog |
+| Core serialization | FlatBuffers, nlohmann-json |
+| Core utilities | fmt |
+| Developer CLI | CLI11 |
+| Developer testing | GoogleTest |
+| Developer benchmarking | Google Benchmark |
+| Execution | Taskflow |
+| Media codecs | FFmpeg |
+| Media GPU processing | libplacebo |
+| CPU acceleration | XNNPACK |
+| Timeline | OpenTimelineIO |
+| Vision 3D | Open3D |
+| Computer vision | OpenCV |
+
+These directories are source mirrors. Their presence does not mean a project is currently compiled, linked, packaged, or active at runtime. Production integration is controlled by MOLI's CMake targets and platform build configuration. Native dependencies must be built for each supported platform and Android ABI as applicable.
 
 ## Upstream licensing
 
 MOLI does not relicense upstream projects under one common licence. Each project retains its original licence, copyright notices, attribution requirements, and applicable third-party terms.
 
-- Individual licence materials: corresponding per-project subdirectories under LICENSES/.
-- Consolidated upstream licence texts and notices: LICENSES/UPSTREAM_LICENSES.md
+- Individual licence materials: corresponding per-project subdirectories under `LICENSES/`.
+- Consolidated upstream licence texts and notices: `LICENSES/UPSTREAM_LICENSES.md`.
 
 Review applicable upstream terms before distributing binaries or modified source.
 
 ## Development
 
-- Work directly on main.
+- Work directly on `main`.
 - Preserve upstream source contents and notices when maintaining vendored projects.
