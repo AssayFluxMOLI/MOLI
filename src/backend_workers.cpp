@@ -414,6 +414,9 @@ void register_builtin_workers(engine::ToolRegistry& registry,
     add(config.upscale, "UPSCALE");
     add(config.chroma, "CHROMA");
     add(config.denoise, "DENOISE");
+    if (config.granite) {
+        add(*config.granite, "GRANITE");
+    }
 }
 
 } // namespace moli::workers
