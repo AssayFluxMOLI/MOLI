@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Export the pinned IBM Granite TTM-R2 checkpoint to a validated ONNX graph.
 
-This is development-time tooling. MOLI's production inference remains C++/ONNX
-Runtime; the model is advisory and never controls hard resource limits.
+This is development-time tooling. The C++ runtime adapter is not yet integrated;
+the exported model remains advisory and never controls hard resource limits.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-from granite_contract import parse_feature_names
 import shutil
 import sys
 import tempfile
 from pathlib import Path
+
+from granite_contract import parse_feature_names
 
 import numpy as np
 import onnx
