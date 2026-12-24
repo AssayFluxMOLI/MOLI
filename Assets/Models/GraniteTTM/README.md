@@ -22,15 +22,16 @@ Run the GitHub Actions workflow:
 
 1. Open **Actions → Granite TTM-R2 ONNX Export**.
 2. Select **Run workflow** on `main`.
-3. Wait for the export, ONNX checker, ONNX Runtime CPU inference and PyTorch-parity checks to pass.
-4. Download the `granite-ttm-r2-onnx` artifact from the successful run.
-5. Place `model.onnx`, `model.onnx.manifest.json` and `SHA256SUMS` in this directory.
+3. Enter the comma-separated telemetry feature names in a fixed order (for example, `memory_used_bytes,cpu_utilization_percent`). Use only features that MOLI will provide in exactly the same order, units and cadence at inference time.
+4. Wait for the export, ONNX checker, ONNX Runtime CPU inference and PyTorch-parity checks to pass.
+5. Download the `granite-ttm-r2-onnx` artifact from the successful run.
+6. Place `model.onnx`, `model.onnx.manifest.json` and `SHA256SUMS` in this directory.
 
 The exporter downloads only the pinned upstream `config.json`; it uses the checkpoint already committed in this repository. It rejects a checkpoint whose SHA-256 differs from the expected IBM artifact.
 
 ## Model interface and limitations
 
-The exporter reads the context length, forecast horizon and channel count from the checkpoint configuration and records them in the manifest. The exported graph has a dynamic batch dimension and fixed context/channel dimensions. Do not assume that arbitrary telemetry features, units or sampling intervals are interchangeable. Establish a stable feature order, units, cadence and missing-value policy before feeding telemetry. The present checkpoint must be evaluated on representative MOLI device telemetry before operational use; retraining or fine-tuning may be needed for a genuinely multivariate resource model.
+The pinned checkpoint's original configuration has a 512-step context and 96-step forecast horizon, with one input channel. The workflow explicitly configures the requested channel count and records the feature order in the manifest. Its upstream configuration uses common-channel processing with cross-channel mixing disabled: treat it as shared per-channel forecasting, not as a model that learns dependencies between memory, CPU, queue depth and other metrics. The exported graph has a dynamic batch dimension and fixed context/channel dimensions. Do not assume that arbitrary telemetry features, units or sampling intervals are interchangeable. Establish a stable feature order, units, cadence and missing-value policy before feeding telemetry. The model must be evaluated on representative MOLI device telemetry before operational use; fine-tuning or a different multivariate architecture may be needed for cross-metric relationships.
 
 ## Required validation and activation
 
