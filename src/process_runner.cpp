@@ -117,6 +117,8 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
     }
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_adddup2(&actions, write_fd, STDOUT_FILENO);
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_adddup2(&actions, write_fd, STDERR_FILENO);
+    // Never let a backend inherit the service's interactive or request stdin.
+    if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_addclose(&actions, read_fd);
     if (spawn_error == 0) spawn_error = ::posix_spawn_file_actions_addclose(&actions, write_fd);
     if (spawn_error == 0) spawn_error = ::posix_spawnattr_setpgroup(&attributes, 0);
@@ -224,6 +226,11 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
                     const int read_error = errno;
                     if (result.error.empty())
                         result.error = std::string("Unable to read process output: ") + std::strerror(read_error);
+                    if (!termination_sent) {
+                        termination_sent = true;
+                        (void)::kill(-child, SIGKILL);
+                        (void)::kill(child, SIGKILL);
+                    }
                     pipe_eof = true;
                 }
                 break;
