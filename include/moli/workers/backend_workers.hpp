@@ -67,6 +67,8 @@ class LlamaPlanner final : public engine::JobPlanner {
 public:
     LlamaPlanner(process::Runner runner, LlamaPlannerConfig config);
     engine::JobPlan create_plan(const engine::JobRequest&, const engine::ToolRegistry&) override;
+    engine::JobPlan create_plan(const engine::JobRequest&, const engine::ToolRegistry&,
+                                std::stop_token cancellation) override;
 private:
     process::Runner runner_;
     LlamaPlannerConfig config_;
