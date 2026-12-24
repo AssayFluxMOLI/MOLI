@@ -36,6 +36,21 @@ class GraniteTelemetrySamplerTests(unittest.TestCase):
             [8388608, 6291456, 1048576],
         )
 
+    def test_reads_cgroup_v1_memory_controller(self):
+        memory_mount = self.cgroup / "memory"
+        (memory_mount / "slice" / "moli.service").mkdir(parents=True)
+        (self.proc / "42" / "cgroup").write_text("5:cpu,memory:/slice/moli.service\\n", encoding="ascii")
+        (memory_mount / "memory.limit_in_bytes").write_text(str(10 * 1024 * 1024), encoding="ascii")
+        (memory_mount / "memory.usage_in_bytes").write_text(str(4 * 1024 * 1024), encoding="ascii")
+        (memory_mount / "slice" / "memory.limit_in_bytes").write_text(str(12 * 1024 * 1024), encoding="ascii")
+        (memory_mount / "slice" / "memory.usage_in_bytes").write_text(str(5 * 1024 * 1024), encoding="ascii")
+        (memory_mount / "slice" / "moli.service" / "memory.limit_in_bytes").write_text(str(10 * 1024 * 1024), encoding="ascii")
+        (memory_mount / "slice" / "moli.service" / "memory.usage_in_bytes").write_text(str(4 * 1024 * 1024), encoding="ascii")
+        self.assertEqual(
+            read_memory_sample(42, self.proc, self.cgroup),
+            [10 * 1024 * 1024, 6 * 1024 * 1024, 1024 * 1024],
+        )
+
     def test_rejects_cgroup_path_escape(self):
         (self.proc / "42" / "cgroup").write_text("0::/../../outside\n", encoding="ascii")
         with self.assertRaisesRegex(ValueError, "escapes"):
