@@ -1,0 +1,52 @@
+# Worker backend integration
+
+MOLI keeps worker identities separate from installed backends. The eight command-backed roles are configured with an allowlisted command ID in `moli::process::Policy`, explicit input/output roots, and backend-specific flags. The command runner does not invoke a shell.
+
+## Roles added
+
+| Role | Implementation boundary | Backend expectation |
+|---|---|---|
+| PIXEL | `CommandWorker` | OpenCV-based image/frame CLI or a small adapter executable |
+| VOX | `CommandWorker` | whisper.cpp CLI adapter |
+| VISION | `CommandWorker` | MediaPipe/ONNX inference adapter |
+| TRACK | `CommandWorker` | OpenCV tracking adapter |
+| FLOW | `CommandWorker` | RIFE inference adapter |
+| UPSCALE | `CommandWorker` | Real-ESRGAN adapter |
+| CHROMA | `CommandWorker` | FFmpeg/OpenCV grading adapter |
+| DENOISE | `CommandWorker` | FFmpeg/RNNoise/OpenCV denoise adapter |
+| SCRIBE | Native `ScribeWorker` | Built-in timestamped transcript-to-SRT writer |
+| SAGE | `LlamaPlanner` | llama.cpp `llama-cli` model runner |
+
+The command-backed workers are executable adapters, not bundled implementations of OpenCV, Whisper, MediaPipe, RIFE, Real-ESRGAN, RNNoise, or llama.cpp. The host must install and configure the actual backend and model assets. For backends whose native CLI uses a different output convention, configure a narrow adapter executable that accepts MOLI's configured input/output flags and writes the requested output file.
+
+## Configuration and registration
+
+1. Add each backend executable to `process::Policy::executables` using a stable command ID and an absolute executable path.
+2. Construct each `CommandWorkerSpec` with its name, stable codename, command ID, input roots, output root, flags, timeout, memory estimate, and an allowlist of option-name-to-flag mappings.
+3. Create `BuiltinWorkerConfig` and call `register_builtin_workers(registry, runner, config)` before the registry is used by an engine.
+4. Construct `LlamaPlanner` separately and pass it to `Engine::run(job, planner)`. SAGE is a planner, not a media tool.
+5. Register the existing ORBIT, LENS, WAVE, and FORGE workers in the same registry.
+
+`CommandWorker` accepts `input_path`, `output_path`, and an optional `options` object. Only option keys declared in the worker's configuration are forwarded. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root; the worker refuses overwrite and verifies that the backend actually produced a non-empty artifact.
+
+SCRIBE accepts ordered `segments` with `start_seconds`, `end_seconds`, and `text`, plus a simple `.srt` `output_name`. It writes a private staging file and publishes without replacing an existing output.
+
+SAGE asks the configured llama.cpp process for JSON steps. The planner rejects malformed plans, duplicate step IDs, unknown tools, empty plans, and retry counts outside 1–3. Engine-side tool schema validation remains authoritative; a language model is never trusted to bypass it.
+
+## Example process policy
+
+```cpp
+moli::process::Policy policy;
+policy.executables = {
+    {"ffmpeg", "/usr/bin/ffmpeg"},
+    {"ffprobe", "/usr/bin/ffprobe"},
+    {"whisper-adapter", "/opt/moli/bin/whisper-adapter"},
+    {"vision-adapter", "/opt/moli/bin/vision-adapter"},
+    {"rife-adapter", "/opt/moli/bin/rife-adapter"},
+    {"upscale-adapter", "/opt/moli/bin/upscale-adapter"},
+    {"llama-cli", "/opt/llama.cpp/build/bin/llama-cli"}
+};
+moli::process::Runner runner(policy);
+```
+
+The adapter paths above are examples only; they are not installed by this repository. Production deployments must also apply OS-level CPU, memory, disk, descriptor, and filesystem isolation. The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas.
