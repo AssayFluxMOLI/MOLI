@@ -82,8 +82,16 @@ bool resolve_output(const engine::Payload& inputs, const fs::path& root,
         return false;
     }
     resolved = parent / requested.filename();
-    if (fs::exists(resolved, ec) || ec) {
-        error = "Output file already exists or cannot be inspected";
+    // symlink_status inspects the directory entry itself instead of following
+    // it. In particular, fs::exists() follows links and reports a dangling
+    // symlink as absent, allowing an output path to escape the output root.
+    const auto entry_status = fs::symlink_status(resolved, ec);
+    if (ec && ec != std::errc::no_such_file_or_directory) {
+        error = "Output file cannot be inspected safely";
+        return false;
+    }
+    if (!ec && entry_status.type() != fs::file_type::not_found) {
+        error = "Output file already exists";
         return false;
     }
     return true;
