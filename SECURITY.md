@@ -26,7 +26,7 @@ These controls reduce risk but do not provide complete isolation.
 
 | Priority | Gap | Required mitigation before hostile/multi-tenant workloads |
 |---|---|---|
-| High | No global engine limits for plan steps, aggregate retries, serialized input/output size, retained output memory, or total job duration | Add engine-enforced budgets and reject over-budget plans before execution. |
+| High | No hard process CPU, memory, disk, or total job-duration quotas; engine JSON budgets do not bound native allocations | Enforce OS/container quotas and an external wall-clock deadline before hostile workloads. |
 | High | Process runner does not impose CPU, address-space/memory, file-size, descriptor, or disk quotas | Run each worker in an OS/container boundary with enforced limits and bounded scratch storage. |
 | High | Cgroup telemetry may not reliably resolve every mount/layout or distinguish unavailable telemetry from unconstrained host memory | Resolve cgroup mounts from mountinfo; expose explicit telemetry states; fail closed when a constrained environment's effective limit is unknown. |
 | Medium–High | Input validation and subprocess pathname opening are separate operations | Keep input roots non-writable by untrusted users; implement descriptor-based race-resistant opening. |
