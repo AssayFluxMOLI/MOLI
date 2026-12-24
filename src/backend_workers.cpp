@@ -326,6 +326,14 @@ LlamaPlanner::LlamaPlanner(process::Runner runner, LlamaPlannerConfig config)
 }
 engine::JobPlan LlamaPlanner::create_plan(const engine::JobRequest& job,
                                           const engine::ToolRegistry& tools) {
+    return create_plan(job, tools, {});
+}
+
+engine::JobPlan LlamaPlanner::create_plan(const engine::JobRequest& job,
+                                          const engine::ToolRegistry& tools,
+                                          std::stop_token cancellation) {
+    if (cancellation.stop_requested())
+        throw std::runtime_error("SAGE planning cancelled before model launch");
     engine::Payload descriptors = engine::Payload::array();
     for (const auto& tool : tools.describe())
         descriptors.push_back({{"name", tool.name}, {"codename", tool.codename},
@@ -340,7 +348,9 @@ engine::JobPlan LlamaPlanner::create_plan(const engine::JobRequest& job,
     request.executable_id = config_.command_id;
     request.timeout = config_.timeout;
     request.arguments = {"-m", config_.model_path.string(), "-p", prompt, "-n", "2048", "--temp", "0.1"};
-    const auto response = runner_.run(request);
+    const auto response = runner_.run(request, cancellation);
+    if (response.cancelled || cancellation.stop_requested())
+        throw std::runtime_error("SAGE planning cancelled");
     if (!response.launched || response.timed_out || response.exit_code != 0)
         throw std::runtime_error(response.error.empty() ? "SAGE model process failed" : response.error);
     const auto first = response.output.find('{');
