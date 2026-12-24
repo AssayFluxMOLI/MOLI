@@ -186,6 +186,53 @@ void test_plan_validated_before_execution() {
     assert(result.error.find("missing") != std::string::npos);
 }
 
+void test_engine_resource_budgets() {
+    ToolRegistry registry;
+    int calls = 0;
+    registry.add(std::make_shared<SchemaTool>(calls));
+
+    EngineOptions plan_limits;
+    plan_limits.limits.max_plan_steps = 1;
+    Engine one_step_engine(registry, {}, plan_limits);
+    JobPlan two_steps{{{"one", "schema", Payload{{"caption", "okay"}}, 1},
+                       {"two", "schema", Payload{{"caption", "okay"}}, 1}}};
+    const auto too_many_steps = one_step_engine.run(
+        JobRequest{"budget-steps", "reject excessive plan", Payload::object()}, two_steps);
+    assert(!too_many_steps.success && calls == 0);
+    assert(too_many_steps.error.find("step limit") != std::string::npos);
+
+    EngineOptions retry_limits;
+    retry_limits.limits.max_attempts_per_step = 1;
+    retry_limits.limits.max_total_attempts = 1;
+    Engine one_attempt_engine(registry, {}, retry_limits);
+    JobPlan retries{{{"retry", "schema", Payload{{"caption", "okay"}}, 2}}};
+    const auto too_many_retries = one_attempt_engine.run(
+        JobRequest{"budget-retries", "reject excessive retries", Payload::object()}, retries);
+    assert(!too_many_retries.success && calls == 0);
+    assert(too_many_retries.error.find("attempt budget") != std::string::npos);
+
+    EngineOptions input_limits;
+    input_limits.limits.max_job_input_bytes = 8;
+    Engine small_input_engine(registry, {}, input_limits);
+    const auto oversized_job = small_input_engine.run(
+        JobRequest{"budget-input", "reject oversized input", Payload{{"payload", "too large"}}},
+        JobPlan{{{"step", "schema", Payload{{"caption", "okay"}}, 1}}});
+    assert(!oversized_job.success && calls == 0);
+    assert(oversized_job.error.find("job inputs") != std::string::npos);
+
+    EngineOptions output_limits;
+    output_limits.limits.max_step_output_bytes = 8;
+    Engine small_output_engine(ToolRegistry{}, {}, output_limits);
+    ToolRegistry output_registry;
+    output_registry.add(std::make_shared<EchoTool>("large-output"));
+    Engine bounded_output_engine(output_registry, {}, output_limits);
+    const auto oversized_output = bounded_output_engine.run(
+        JobRequest{"budget-output", "reject oversized output", Payload::object()},
+        JobPlan{{{"step", "large-output", Payload::object(), 1}}});
+    assert(!oversized_output.success);
+    assert(oversized_output.error.find("output byte budget") != std::string::npos);
+}
+
 void test_observer_failure_is_isolated() {
     ToolRegistry registry;
     registry.add(std::make_shared<EchoTool>("safe"));
@@ -203,6 +250,7 @@ int main() {
     test_retry();
     test_failure_stops_pipeline();
     test_plan_validated_before_execution();
+    test_engine_resource_budgets();
     test_observer_failure_is_isolated();
     return 0;
 }
