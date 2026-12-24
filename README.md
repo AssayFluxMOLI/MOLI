@@ -29,6 +29,14 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
+### Resource and security boundaries
+
+- Worker inputs are preflight-checked against the supported JSON Schema subset declared by each tool: types, required fields, properties, array item/count bounds, string length bounds, numeric bounds, enums, and `anyOf`. Worker implementations still perform domain-specific validation; this is not a complete JSON Schema implementation.
+- On Linux, memory admission combines `/proc/meminfo` with finite cgroup v2 or v1 memory limits and usage, including ancestor limits. Unknown telemetry remains fail-closed. Non-Linux memory telemetry is not yet implemented.
+- FFmpeg render outputs are written in a private staging directory on the destination filesystem, validated there, and published with an atomic no-replace link operation. This prevents FFmpeg from following a pre-planted destination symlink or overwriting a concurrently created destination.
+- The process runner allowlists executable paths, avoids shell invocation, bounds arguments/output/time, and terminates the child process group on cancellation or timeout. It does not yet impose per-process CPU, address-space, file-size, or descriptor quotas; deploy untrusted workers inside an OS/container resource boundary.
+- The process and media workers currently depend on POSIX APIs. Linux is the primary supported runtime; Windows needs a dedicated backend before it can be considered supported.
+
 ## Third-party source catalogue
 
 The 25 mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/README.md](third_party/README.md).
