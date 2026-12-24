@@ -44,6 +44,7 @@ int main() {
     config.timeout = 60s;
     moli::media::LensWorker lens(runner, config);
     moli::media::ForgeWorker forge(runner, config);
+    moli::media::WaveWorker wave(runner, config);
 
     moli::engine::JobRequest job{"media-test", "probe and render", moli::engine::Payload::object()};
     moli::engine::Step probe_step{"probe", "LENS", moli::engine::Payload::object(), 1};
@@ -62,6 +63,19 @@ int main() {
     });
     assert(!symlink_denied.success);
     fs::remove(escaped_output);
+
+    const auto escaped_audio = root / "dangling-audio.m4a";
+    fs::create_symlink(root.parent_path() / "outside-target.m4a",
+                       escaped_audio, symlink_error);
+    assert(!symlink_error);
+    const auto audio_symlink_denied = wave.execute(context, {
+        {"output_path", escaped_audio.string()},
+        {"tracks", moli::engine::Payload::array({
+            {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.2}}
+        })}
+    });
+    assert(!audio_symlink_denied.success);
+    fs::remove(escaped_audio);
 
     const auto probed = lens.execute(context, {{"input_path", source.string()}});
     assert(probed.success);
@@ -85,7 +99,6 @@ int main() {
     timeline_config.input_roots = {root};
     timeline_config.timeout = 60s;
     moli::media::OrbitWorker orbit(runner, timeline_config);
-    moli::media::WaveWorker wave(runner, config);
     const auto timeline_result = orbit.execute(context, {
         {"name", "two sequential cuts"},
         {"clips", moli::engine::Payload::array({
