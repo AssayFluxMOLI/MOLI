@@ -25,6 +25,14 @@ void close_fd(int& fd) noexcept {
 bool contains_nul(const std::string& value) noexcept {
     return value.find('\0') != std::string::npos;
 }
+bool move_fd_above_stdio(int& fd) noexcept {
+    if (fd >= STDERR_FILENO + 1) return true;
+    const int moved = ::fcntl(fd, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+    if (moved < 0) return false;
+    (void)::close(fd);
+    fd = moved;
+    return true;
+}
 }
 
 Runner::Runner(Policy policy) : policy_(std::move(policy)) {
@@ -94,6 +102,14 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
         return result;
     }
     int read_fd = pipe_fds[0], write_fd = pipe_fds[1];
+    // Keep internal descriptors above stdin/stdout/stderr even when the caller
+    // has closed one of those standard descriptors.
+    if (!move_fd_above_stdio(read_fd) || !move_fd_above_stdio(write_fd)) {
+        const int descriptor_error = errno;
+        result.error = std::string("Unable to reserve process pipe descriptors: ") + std::strerror(descriptor_error);
+        close_fd(read_fd); close_fd(write_fd);
+        return result;
+    }
     const int read_fd_flags = ::fcntl(read_fd, F_GETFD, 0);
     const int write_fd_flags = ::fcntl(write_fd, F_GETFD, 0);
     const int flags = ::fcntl(read_fd, F_GETFL, 0);
