@@ -59,10 +59,20 @@ The current implementation depends on POSIX process and filesystem APIs. Linux i
 
 The current top-level CMake configuration builds the static engine and tests but does not yet provide a complete install/export package for downstream CMake consumers. Consumers should integrate from source until install targets, exported targets, and package dependency configuration are added and tested.
 
+## Additional worker backends and bootstrap
+
+The optional bootstrap in `include/moli/workers/backend_workers.hpp` registers all 13 executable media tools in one call: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE. It requires explicit FFmpeg/FFprobe configuration, timeline settings, eight command-worker specs, and a SCRIBE output directory. Register once before engine execution; do not call it on a registry that already contains these workers.
+
+PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE now have concrete `CommandWorker` adapters. They resolve only configured command IDs from the process allowlist, accept input/output paths constrained to configured roots, forward only configured option keys, apply a timeout, and require the backend to produce a non-empty output artifact. The adapters do not bundle or implement the upstream algorithms themselves. Deployments must install the matching backend and model assets; backends with incompatible native CLI conventions need a narrow wrapper executable. These eight roles are therefore integration-ready extension points, not turnkey AI features.
+
+SCRIBE is a native timestamped-transcript-to-SRT writer. It validates ordered segment timestamps, bounds segment count/text size, stages output with exclusive file creation, and publishes without replacing an existing file.
+
+SAGE is implemented as `LlamaPlanner`, a separate `JobPlanner` backed by an allowlisted llama.cpp command. It supplies registered tool descriptions/schemas to the model and rejects malformed plans, duplicate step IDs, unknown tools, empty/oversized plans and invalid retry counts. Engine preflight remains authoritative for tool schemas. The host must supply a compatible llama.cpp executable and model file.
+
 ## Editing features and limitations
 
-ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT emits one sequential video track and can describe one sequential audio lane with explicit gaps in its OTIO-compatible document. FORGE does not yet render ORBIT's audio lane directly; audio must still be mixed through WAVE and supplied as a separate artifact.
+ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow remain the concrete native media workers. ORBIT emits one sequential video track and can describe one sequential audio lane with explicit gaps in its OTIO-compatible document. FORGE does not yet render ORBIT's audio lane directly; audio must still be mixed through WAVE and supplied as a separate artifact.
 
 Transitions, overlapping video layers, multiple independently editable audio lanes, effects, keyframes, project persistence and native OTIO library round-tripping are not yet implemented. WAVE currently creates a separate mixed audio artifact; it is not a full timeline-native audio editor. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge cases and broader media compatibility still need fixture coverage.
 
-PIXEL, VOX, SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain catalogued roles awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and editor UI integration remain pending. This is not yet a production-ready full video editor engine.
+GPU acceleration, artifact checksums, crash recovery, a production AI planner policy, and editor UI integration remain pending. The configured command adapters do not themselves prove model quality, GPU compatibility, or backend availability. This is not yet a production-ready full video editor engine.
