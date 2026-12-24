@@ -55,20 +55,28 @@ int main() {
     assert(!invalid_timing.success);
 
     moli::process::Policy policy;
-    policy.executables = {{"true", "/usr/bin/true"}};
+    policy.executables = {{"true", "/usr/bin/true"}, {"cp", "/usr/bin/cp"}};
     moli::process::Runner runner(policy);
     moli::workers::CommandWorkerSpec spec;
     spec.name = "test.backend";
     spec.codename = "PIXEL";
     spec.description = "Test configured backend";
-    spec.command_id = "true";
+    spec.command_id = "cp";
     spec.input_roots = {root};
     spec.output_root = root;
-    moli::workers::CommandWorker worker(runner, spec);
-    const auto no_artifact = worker.execute(context, {
-        {"input_path", input.string()}, {"output_path", (root / "not-created.bin").string()}
+    spec.input_flag.clear();
+    spec.output_flag.clear();
+    moli::workers::CommandWorker copy_worker(runner, spec);
+    const auto copied = copy_worker.execute(context, {
+        {"input_path", input.string()}, {"output_path", (root / "copied.wav").string()}
     });
-    assert(!no_artifact.success); // exit 0 is not accepted without a real output artifact.
+    assert(copied.success);
+    assert(copied.outputs.at("worker") == "PIXEL");
+    assert(fs::file_size(root / "copied.wav") == fs::file_size(input));
+    const auto overwrite_denied = copy_worker.execute(context, {
+        {"input_path", input.string()}, {"output_path", (root / "copied.wav").string()}
+    });
+    assert(!overwrite_denied.success);
 
     moli::workers::BuiltinWorkerConfig builtin;
     builtin.ffmpeg.input_roots = {root};
