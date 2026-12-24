@@ -14,6 +14,7 @@ int main() {
     const auto root = fs::temp_directory_path() / ("moli-orbit-" + std::to_string(::getpid()));
     fs::create_directories(root);
     const auto source = root / "source.mp4";
+    const auto audio_source = root / "source.wav";
 
     moli::process::Policy policy;
     policy.executables = {{"ffmpeg", "/usr/bin/ffmpeg"}, {"ffprobe", "/usr/bin/ffprobe"}};
@@ -32,6 +33,15 @@ int main() {
     const auto generated = runner.run(fixture);
     assert(generated.launched && generated.exit_code == 0);
 
+    moli::process::Request audio_fixture;
+    audio_fixture.executable_id = "ffmpeg";
+    audio_fixture.timeout = 60s;
+    audio_fixture.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-y",
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-t", "2",
+        "-c:a", "pcm_s16le", audio_source.string()};
+    const auto generated_audio = runner.run(audio_fixture);
+    assert(generated_audio.launched && generated_audio.exit_code == 0);
+
     moli::media::TimelineConfig config;
     config.input_roots = {root};
     config.frame_rate = 24.0;
@@ -47,6 +57,10 @@ int main() {
         {"clips", moli::engine::Payload::array({
             {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.5}},
             {{"input_path", source.string()}, {"start_seconds", 0.75}, {"duration_seconds", 0.5}}
+        })},
+        {"audio_tracks", moli::engine::Payload::array({
+            {{"input_path", audio_source.string()}, {"start_seconds", 0.25},
+             {"duration_seconds", 0.5}, {"timeline_start_seconds", 0.25}}
         })}
     });
     assert(built.success);
@@ -55,9 +69,16 @@ int main() {
     assert(built.outputs.at("duration_seconds").get<double>() == 1.0);
     const auto& document = built.outputs.at("otio_document");
     assert(document.at("OTIO_SCHEMA") == "Timeline.1");
+    assert(document.at("tracks").at("children").size() == 2);
     assert(document.at("tracks").at("children").at(0).at("children").size() == 2);
     assert(document.at("tracks").at("children").at(0).at("children").at(1)
         .at("source_range").at("start_time").at("value").get<double>() == 18.0);
+    const auto& audio_track = document.at("tracks").at("children").at(1);
+    assert(audio_track.at("kind") == "Audio");
+    assert(audio_track.at("children").size() == 2);
+    assert(audio_track.at("children").at(0).at("OTIO_SCHEMA") == "Gap.1");
+    assert(audio_track.at("children").at(1).at("OTIO_SCHEMA") == "Clip.2");
+    assert(built.outputs.at("audio_clip_count") == 1);
 
     const auto invalid = orbit.execute(context, {
         {"name", "Invalid range"},
