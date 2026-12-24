@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       feature_names:
-        description: "Stable telemetry order: total, available, process memory (bytes)"
+        description: "Exact MemorySnapshot field order: total, available, process bytes"
         required: true
-        default: "memory_total_bytes,memory_available_bytes,process_memory_bytes"
+        default: "total_bytes,available_bytes,process_bytes"
         type: string
 
 permissions:
@@ -41,6 +41,21 @@ jobs:
 
       - name: Test telemetry feature and inference contracts
         run: python -m unittest discover -s tools/models -p 'test_*.py' -v
+
+      - name: Verify checkpoint provenance
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("Assets/Models/GraniteTTM/model.safetensors")
+          if not path.is_file():
+              raise SystemExit(f"Pinned Granite checkpoint is missing: {path}")
+          digest = hashlib.sha256(path.read_bytes()).hexdigest()
+          expected = "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710"
+          if digest != expected:
+              raise SystemExit(f"Checkpoint hash mismatch: expected {expected}, got {digest}")
+          print(f"Verified pinned checkpoint SHA-256: {digest}")
+          PY
 
       - name: Export and validate ONNX
         env:
