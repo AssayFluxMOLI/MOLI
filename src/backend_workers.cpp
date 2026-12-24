@@ -249,7 +249,9 @@ engine::ToolResult ScribeWorker::execute(const engine::ToolContext& context,
             }
             written += static_cast<std::size_t>(count);
         }
-        if (::fsync(fd) != 0 || ::close(fd) != 0) {
+        const int sync_result = ::fsync(fd);
+        const int close_result = ::close(fd);
+        if (sync_result != 0 || close_result != 0) {
             ::unlink(temp.c_str());
             return engine::ToolResult::fail("failed to flush subtitle staging file");
         }
