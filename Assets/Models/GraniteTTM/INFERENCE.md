@@ -23,7 +23,7 @@ Create a UTF-8 JSON file with exactly the number of context rows declared by the
 }
 ```
 
-The example shows one row only; the actual file must contain the full context length. The exporter obtains that length and the forecast horizon from the pinned checkpoint configuration. Do not assume either dimension from this abbreviated example; inspect `model.onnx.manifest.json`.
+The example shows one row only; the actual file must contain the full context length. The exporter obtains that length and the forecast horizon from the pinned checkpoint configuration. If GitHub-hosted Actions is unavailable, create the export locally with `bash tools/models/export_granite_ttm.sh` on Linux; it installs the pinned CPU export dependencies and runs the contract tests before exporting. Do not assume either dimension from this abbreviated example; inspect `model.onnx.manifest.json`.
 
 ## Live telemetry sampling
 
