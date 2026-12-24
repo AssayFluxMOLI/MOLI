@@ -36,7 +36,6 @@ These controls reduce risk but do not provide complete isolation.
 | Medium | ToolRegistry is not synchronized for concurrent mutation | Register all tools before jobs start; freeze registry during execution or add synchronization. |
 | Medium | JSON Schema implementation is a subset, not the full standard | Document supported keywords, reject unsupported enforcement assumptions, and retain worker-level semantic validation. |
 | Medium | CMake install/export and downstream consumer smoke test are implemented but not yet verified by a successful CI run | Require a clean install and downstream `find_package(MOLI)` consumer build to pass on a working runner. |
-| Medium | GitHub Actions references use version tags rather than immutable commit pins | Pin third-party actions to verified full commit SHAs and automate updates. |
 | High | GitHub Actions jobs currently fail before runner assignment (`runner_id=0`, no steps, no logs/artifacts) | Restore GitHub-hosted runner availability or register a supported self-hosted runner; do not treat CI as passed until build, tests, sanitizers, package consumer, and audit execute. |
 | Medium | Upstream audit is structural, not source-level | Add revision/provenance, vulnerability, build, and licence review for dependencies actually shipped. |
 | Medium | Windows and non-Linux telemetry backends are absent | Keep platform support explicit; implement and test dedicated backends before claiming support. |
