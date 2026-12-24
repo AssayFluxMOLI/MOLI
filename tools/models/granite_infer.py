@@ -7,6 +7,7 @@ import numpy as np
 from granite_contract import parse_feature_names
 
 MAX_REQUEST_BYTES = 16 * 1024 * 1024
+MOLI_MEMORY_FEATURES = ["total_bytes", "available_bytes", "process_bytes"]
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -32,6 +33,8 @@ def load_contract(manifest_path: Path, model_path: Path) -> dict:
     if not isinstance(features, list) or not features or not all(isinstance(x, str) for x in features):
         raise ValueError("Manifest features must be a non-empty string array")
     parsed = parse_feature_names(",".join(features))
+    if parsed != MOLI_MEMORY_FEATURES:
+        raise ValueError(f"Manifest features must exactly match MOLI MemorySnapshot order: {MOLI_MEMORY_FEATURES}")
     context, channels, horizon = input_spec.get("context_length"), input_spec.get("channels"), output_spec.get("forecast_horizon")
     if not all(isinstance(x, int) and not isinstance(x, bool) and 0 < x <= 4096 for x in (context, channels, horizon)):
         raise ValueError("Manifest dimensions are invalid")
