@@ -39,6 +39,19 @@ The Granite worker reuses the hardened `CommandWorker` boundary. Configure its p
 
 The input file must contain the exact ordered features `total_bytes,available_bytes,process_bytes` and exactly the context length declared by `model.onnx.manifest.json`. Each row contains finite byte-count values, oldest first. The host application or telemetry sampler must create this rolling window at a fixed cadence; the worker does not collect history itself.
 
+A Linux sampler is provided at `tools/models/sample_memory_telemetry.py`. It reads the target MOLI process's `/proc/<pid>/status`, host memory metrics and cgroup v1/v2 limits/usage, retaining a rolling history at the requested interval. Example (replace the service unit and paths):
+
+```sh
+MOLI_PID="$(systemctl show -p MainPID --value moli-worker.service)"
+python3 tools/models/sample_memory_telemetry.py \
+  --pid "$MOLI_PID" \
+  --manifest /opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json \
+  --output /var/lib/moli/telemetry/window.json \
+  --interval 1
+```
+
+It writes the window only after enough samples have accumulated and then atomically refreshes it as new samples arrive. Run it under the same service identity or a dedicated read-only observer identity with permission to inspect the MOLI process and write only to the telemetry input directory. The sampling cadence and process PID must remain stable for each window.
+
 Example configuration (adapt paths and resource estimates to the deployment):
 
 ```cpp
