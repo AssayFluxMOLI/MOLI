@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from granite_contract import parse_feature_names
 import shutil
 import sys
 import tempfile
@@ -59,9 +60,10 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    features = [value.strip() for value in args.feature_names.split(",") if value.strip()]
-    if not features or len(set(features)) != len(features):
-        raise SystemExit("--feature-names must contain unique, non-empty channel names.")
+    try:
+        features = parse_feature_names(args.feature_names)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     checkpoint = args.checkpoint.resolve()
     output = args.output.resolve()
