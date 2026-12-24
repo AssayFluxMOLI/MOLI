@@ -92,6 +92,15 @@ int main() {
     });
     assert(!overwrite_denied.success);
 
+    const auto invalid_options = copy_worker.execute(context, {
+        {"input_path", input.string()},
+        {"output_path", (root / "invalid-options.wav").string()},
+        {"options", {{"not_allowlisted", "value"}}}
+    });
+    assert(!invalid_options.success);
+    for (const auto& entry : fs::directory_iterator(root))
+        assert(entry.path().filename().string().rfind(".moli-stage-", 0) != 0);
+
     moli::workers::BuiltinWorkerConfig builtin;
     builtin.ffmpeg.input_roots = {root};
     builtin.ffmpeg.output_root = root;
