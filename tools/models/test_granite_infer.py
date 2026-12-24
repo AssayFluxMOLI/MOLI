@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from granite_infer import load_contract, parse_request, write_output
+from granite_infer import advisory_unavailable_response, load_contract, parse_request, write_output
 
 
 class GraniteInferenceContractTests(unittest.TestCase):
@@ -72,6 +72,13 @@ class GraniteInferenceContractTests(unittest.TestCase):
             request["past_values"][0][0] = bad
             with self.subTest(value=bad), self.assertRaises(ValueError):
                 parse_request(json.dumps(request).encode(), contract)
+
+    def test_advisory_failure_is_a_non_blocking_unavailable_result(self):
+        response = advisory_unavailable_response()
+        self.assertIs(response["available"], False)
+        self.assertIsNone(response["forecast"])
+        self.assertEqual(response["reason"], "forecast_unavailable")
+        self.assertEqual(response["features"], self.features)
 
     def test_output_file_is_private_and_never_overwritten(self):
         destination = self.root / "forecast.json"
