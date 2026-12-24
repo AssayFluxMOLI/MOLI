@@ -11,6 +11,7 @@ information for every third-party item.
 - `Images/` — interface illustrations, thumbnails and sample stills.
 - `Fonts/` — fonts and their licence/redistribution notices.
 - `Presets/` — reusable editing, export, color and audio presets.
+- `Models/` — versioned machine-learning artifacts and model provenance; see `Models/README.md`.
 
 ## Asset rules
 
@@ -21,3 +22,5 @@ information for every third-party item.
 4. Do not add user media, private project footage, credentials, or copyrighted material
    without documented permission.
 5. Keep large media fixtures in test tooling or release storage rather than this directory.
+6. Deployable ML models must use the documented ONNX Runtime artifact format and include
+   preprocessing metadata, provenance and checksums.
