@@ -1,4 +1,5 @@
 #include "moli/engine/engine.hpp"
+#include <cmath>
 #include <exception>
 #include <stdexcept>
 #include <utility>
