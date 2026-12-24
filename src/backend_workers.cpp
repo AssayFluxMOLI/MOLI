@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <atomic>
-#include <atomic>
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
 #include <cmath>
@@ -131,16 +131,21 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
             return engine::ToolResult::fail("input_path and output_path strings are required");
         const auto input = checked_input(inputs["input_path"].get<std::string>(), spec_.input_roots);
         const auto output = checked_output(inputs["output_path"].get<std::string>(), spec_.output_root);
-        static std::atomic<std::uint64_t> staging_sequence{0};
-        const auto staging = output.parent_path() /
-            (output.stem().string() + ".moli-" + std::to_string(::getpid()) + "-" +
-             std::to_string(staging_sequence.fetch_add(1)) + output.extension().string());
-        std::error_code staging_status_error;
-        const auto initial_staging_status = std::filesystem::symlink_status(staging, staging_status_error);
-        if ((staging_status_error && staging_status_error != std::errc::no_such_file_or_directory) ||
-            (!staging_status_error && initial_staging_status.type() != std::filesystem::file_type::not_found))
-            return engine::ToolResult::fail("unable to reserve a unique backend staging path");
-        auto discard_staging = [&] { (void)::unlink(staging.c_str()); };
+        // Give each backend invocation a private staging directory. A predictable
+        // sibling filename could be replaced with a symlink between inspection and
+        // backend launch; mkdtemp creates an exclusive 0700 directory atomically.
+        std::string staging_template = (output.parent_path() / ".moli-stage-XXXXXX").string();
+        std::vector<char> staging_buffer(staging_template.begin(), staging_template.end());
+        staging_buffer.push_back('\\0');
+        char* staging_directory = ::mkdtemp(staging_buffer.data());
+        if (staging_directory == nullptr)
+            return engine::ToolResult::fail("unable to create private backend staging directory");
+        const auto staging_dir = std::filesystem::path(staging_directory);
+        const auto staging = staging_dir / ("artifact" + output.extension().string());
+        auto discard_staging = [&] {
+            std::error_code ignored;
+            std::filesystem::remove_all(staging_dir, ignored);
+        };
         process::Request request;
         request.executable_id = spec_.command_id;
         request.timeout = spec_.timeout;
