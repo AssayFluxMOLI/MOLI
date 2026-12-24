@@ -16,7 +16,14 @@ using StepOutputs = std::map<std::string, Payload>;
 struct JobRequest { std::string id; std::string goal; Payload inputs{Payload::object()}; };
 struct Step { std::string id; std::string tool; Payload inputs{Payload::object()}; std::size_t max_attempts{1}; };
 struct JobPlan { std::vector<Step> steps; };
-struct ToolContext { const JobRequest& job; const Step& step; const StepOutputs& prior_outputs; std::stop_token cancellation; };
+struct ToolContext {
+    const JobRequest& job;
+    const Step& step;
+    const StepOutputs& prior_outputs;
+    std::stop_token cancellation;
+    const Payload* previous_output{nullptr};
+    std::string previous_step_id;
+};
 struct ToolResult {
     bool success{false};
     Payload outputs{Payload::object()};

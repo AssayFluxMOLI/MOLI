@@ -15,8 +15,10 @@ public:
         Payload output = inputs;
         output["job_id"] = context.job.id;
         output["prior_step_count"] = context.prior_outputs.size();
-        if (!context.prior_outputs.empty())
-            output["previous_result"] = context.prior_outputs.rbegin()->second.at("result");
+        if (context.previous_output && context.previous_output->contains("result")) {
+            output["previous_result"] = context.previous_output->at("result");
+            output["previous_step_id"] = context.previous_step_id;
+        }
         output["result"] = name_ + "-complete";
         return ToolResult::ok(std::move(output));
     }
@@ -94,17 +96,21 @@ void test_sequential_handoff() {
     ToolRegistry registry;
     registry.add(std::make_shared<EchoTool>("prepare"));
     registry.add(std::make_shared<EchoTool>("render"));
+    registry.add(std::make_shared<EchoTool>("finish"));
     Engine engine(registry);
     JobRequest job{"job-1", "prepare then render", Payload{{"asset", "clip.mp4"}}};
-    JobPlan plan{{{"prepare-step", "prepare", Payload::object(), 1},
-                  {"render-step", "render", Payload{{"quality", "high"}}, 1}}};
+    JobPlan plan{{{"z-prepare", "prepare", Payload::object(), 1},
+                  {"m-render", "render", Payload{{"quality", "high"}}, 1},
+                  {"a-finish", "finish", Payload::object(), 1}}};
     const auto result = engine.run(job, plan);
-    assert(result.success && result.steps.size() == 2);
+    assert(result.success && result.steps.size() == 3);
     assert(result.steps[0].status == StepStatus::succeeded);
     assert(result.steps[1].status == StepStatus::succeeded);
-    assert(result.outputs.at("render-step").at("previous_result") == "prepare-complete");
-    assert(result.outputs.at("render-step").at("quality") == "high");
-    assert(result.outputs.at("render-step").at("job_id") == "job-1");
+    assert(result.outputs.at("m-render").at("previous_result") == "prepare-complete");
+    assert(result.outputs.at("m-render").at("quality") == "high");
+    assert(result.outputs.at("m-render").at("job_id") == "job-1");
+    assert(result.outputs.at("a-finish").at("previous_result") == "render-complete");
+    assert(result.outputs.at("a-finish").at("previous_step_id") == "m-render");
 }
 
 void test_retry() {

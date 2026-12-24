@@ -68,6 +68,7 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
         if (step.max_attempts == 0) { result.error = "Step max_attempts must be at least one: " + step.id; return result; }
         if (!step.inputs.is_object()) { result.error = "Step inputs must be a JSON object: " + step.id; return result; }
     }
+    std::string previous_step_id;
     for (std::size_t index = 0; index < plan.steps.size(); ++index) {
         const auto& step = plan.steps[index];
         StepReport report; report.step_id = step.id; report.tool = step.tool;
@@ -96,11 +97,15 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
             }
             report.attempts = attempt;
             try {
-                const ToolContext context{job, step, result.outputs, cancellation};
+                const Payload* previous_output = previous_step_id.empty()
+                    ? nullptr : &result.outputs.at(previous_step_id);
+                const ToolContext context{job, step, result.outputs, cancellation,
+                                          previous_output, previous_step_id};
                 auto output = tool->execute(context, step.inputs);
                 if (output.success) {
                     report.outputs = std::move(output.outputs);
                     result.outputs.emplace(step.id, report.outputs);
+                    previous_step_id = step.id;
                     report.status = StepStatus::succeeded; completed = true;
                     emit(job, step, StepStatus::succeeded, attempt, "Worker completed successfully"); break;
                 }
