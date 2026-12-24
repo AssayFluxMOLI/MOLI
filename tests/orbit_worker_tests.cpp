@@ -4,6 +4,7 @@
 #include <chrono>
 #include <filesystem>
 #include <string>
+#include <stdexcept>
 #include <unistd.h>
 
 using namespace std::chrono_literals;
