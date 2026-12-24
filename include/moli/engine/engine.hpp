@@ -86,7 +86,18 @@ struct JobResult {
     std::vector<StepReport> steps;
 };
 
+struct EngineLimits {
+    std::size_t max_plan_steps{128};
+    std::size_t max_attempts_per_step{3};
+    std::size_t max_total_attempts{256};
+    std::size_t max_job_input_bytes{4U * 1024U * 1024U};
+    std::size_t max_step_input_bytes{4U * 1024U * 1024U};
+    std::size_t max_step_output_bytes{16U * 1024U * 1024U};
+    std::size_t max_total_output_bytes{64U * 1024U * 1024U};
+};
+
 struct EngineOptions {
+    EngineLimits limits{};
     memory::Policy memory_policy{};
     std::function<memory::MemorySnapshot()> memory_probe{memory::read_system_memory};
     std::shared_ptr<memory::MemoryAdmissionController> admission_controller;
@@ -101,6 +112,7 @@ private:
     const ToolRegistry& tools_;
     EventHandler events_;
     std::shared_ptr<memory::MemoryAdmissionController> admission_controller_;
+    EngineLimits limits_;
     void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&) const noexcept;
 };
 } // namespace moli::engine
