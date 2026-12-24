@@ -35,7 +35,7 @@ The command-backed media roles are executable adapters, not bundled implementati
 
 ## Granite forecast worker
 
-The Granite worker reuses the hardened `CommandWorker` boundary. Configure its process command ID to an allowlisted Python interpreter and its fixed arguments to the absolute script, model and manifest paths. It accepts an input JSON file and writes a forecast JSON artifact using a private, no-overwrite output path.
+The Granite worker reuses the hardened `CommandWorker` boundary. Configure its process command ID to an allowlisted Python interpreter and its fixed arguments to the absolute script, model and manifest paths. It accepts an input JSON file and writes a forecast JSON artifact using a private, no-overwrite output path. Add `--advisory-failure` to the fixed arguments: a model, manifest, telemetry or ONNX Runtime failure then produces `{\"available\":false,\"forecast\":null,\"reason\":\"forecast_unavailable\"}` and exits successfully, so an optional forecast cannot fail the surrounding job. A successful result contains `available: true`, the exact feature order and the forecast matrix. A process launch or output-publication failure still fails the worker.
 
 The input file must contain the exact ordered features `total_bytes,available_bytes,process_bytes` and exactly the context length declared by `model.onnx.manifest.json`. Each row contains finite byte-count values, oldest first. The host application or telemetry sampler must create this rolling window at a fixed cadence; the worker does not collect history itself.
 
@@ -87,7 +87,7 @@ python3 -m pip install -r tools/models/requirements-granite-runtime.txt
 
 The export environment is separate and uses `tools/models/requirements-granite-onnx.txt` plus the pinned CPU PyTorch build. Export and validate the ONNX artifact with the Granite Actions workflow before configuring this worker.
 
-Granite predictions are recommendations only. They must never increase memory budgets, approve work, alter worker permissions or bypass live admission checks. If model loading or inference fails, the worker fails and the caller should continue with deterministic scheduling.
+Granite predictions are recommendations only. They must never increase memory budgets, approve work, alter worker permissions or bypass live admission checks. When configured with `--advisory-failure`, model/data/inference failures become an explicit unavailable artifact and do not block the rest of the job. Missing executable permissions or inability to publish the artifact remain genuine worker failures.
 
 ## SAGE and command workers
 
