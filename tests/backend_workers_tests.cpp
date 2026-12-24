@@ -142,15 +142,15 @@ int main() {
     const auto granite_script = root / "granite-fixture.py";
     {
         std::ofstream script(granite_script);
-        script << "import argparse, json\\n"
-                  "p=argparse.ArgumentParser()\\n"
-                  "p.add_argument('--input', required=True)\\n"
-                  "p.add_argument('--output', required=True)\\n"
-                  "a=p.parse_args()\\n"
-                  "d=json.load(open(a.input, encoding='utf-8'))\\n"
-                  "assert d['features']==['total_bytes','available_bytes','process_bytes']\\n"
-                  "assert len(d['past_values'])==512\\n"
-                  "json.dump({'features':d['features'],'forecast':[[1.0,2.0,3.0]]}, open(a.output,'x',encoding='utf-8'))\\n";
+        script << "import argparse, json\n"
+                  "p=argparse.ArgumentParser()\n"
+                  "p.add_argument('--input', required=True)\n"
+                  "p.add_argument('--output', required=True)\n"
+                  "a=p.parse_args()\n"
+                  "d=json.load(open(a.input, encoding='utf-8'))\n"
+                  "assert d['features']==['total_bytes','available_bytes','process_bytes']\n"
+                  "assert len(d['past_values'])==512\n"
+                  "json.dump({'features':d['features'],'forecast':[[1.0,2.0,3.0]]}, open(a.output,'x',encoding='utf-8'))\n";
     }
     auto granite_spec = moli::workers::CommandWorkerSpec{};
     granite_spec.name = "telemetry.granite.forecast";
