@@ -25,7 +25,7 @@ These are byte counts. Samples must be chronological, use a fixed cadence, and f
 
 The development-time exporter is `tools/models/export_granite_ttm.py`; dependencies are pinned in `tools/models/requirements-granite-onnx.txt`.
 
-Run **Actions → Granite TTM-R2 ONNX Export** on `main`. The default feature order is:
+Run **Actions → Granite TTM-R2 ONNX Export** on `main`, or run `bash tools/models/export_granite_ttm.sh` on a Linux machine with Python 3 and network access if hosted Actions runners are unavailable. The script installs the pinned CPU PyTorch/export dependencies, runs all model contract tests, verifies the checkpoint in the exporter, creates the ONNX model/manifest and writes `SHA256SUMS`. The fixed feature order is:
 
 ```text
 total_bytes,available_bytes,process_bytes
