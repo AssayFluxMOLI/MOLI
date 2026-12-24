@@ -19,6 +19,13 @@ std::uint64_t fraction_of(std::uint64_t value, double fraction) noexcept {
     return static_cast<std::uint64_t>(static_cast<long double>(value) * fraction);
 }
 
+bool path_is_within(const std::filesystem::path& candidate,
+                    const std::filesystem::path& root) {
+    const auto relative = candidate.lexically_relative(root);
+    return !relative.empty() && !relative.is_absolute() &&
+           *relative.begin() != "..";
+}
+
 bool read_unsigned_file(const std::filesystem::path& path, std::uint64_t& value) {
     std::ifstream input(path);
     std::string token;
@@ -38,7 +45,7 @@ void apply_cgroup_hierarchy(MemorySnapshot& snapshot,
     if (relative.is_absolute()) return;
     auto directory = (mount / relative).lexically_normal();
     const auto normalized_mount = mount.lexically_normal();
-    if (!is_within(directory, normalized_mount)) return;
+    if (directory != normalized_mount && !path_is_within(directory, normalized_mount)) return;
     for (;;) {
         std::uint64_t limit = 0, usage = 0;
         if (read_unsigned_file(directory / limit_file, limit) &&
@@ -50,7 +57,8 @@ void apply_cgroup_hierarchy(MemorySnapshot& snapshot,
         }
         if (directory == normalized_mount) break;
         const auto parent = directory.parent_path();
-        if (parent == directory || !is_within(parent, normalized_mount)) break;
+        if (parent == directory || (parent != normalized_mount &&
+            !path_is_within(parent, normalized_mount))) break;
         directory = parent;
     }
 }
@@ -61,6 +69,8 @@ void apply_cgroup_memory_limits(MemorySnapshot& snapshot) {
     std::string line;
     fs::path v2_relative;
     fs::path v1_relative;
+    bool has_v2 = false;
+    bool has_v1_memory = false;
     while (std::getline(groups, line)) {
         const auto first = line.find(':');
         const auto second = first == std::string::npos ? first : line.find(':', first + 1);
@@ -68,15 +78,19 @@ void apply_cgroup_memory_limits(MemorySnapshot& snapshot) {
         const auto controllers = line.substr(first + 1, second - first - 1);
         const auto path = line.substr(second + 1);
         if (path.empty() || path.front() != '/') continue;
-        if (controllers.empty()) v2_relative = fs::path(path).relative_path();
-        else if (controllers.find("memory") != std::string::npos)
+        if (controllers.empty()) {
+            v2_relative = fs::path(path).relative_path();
+            has_v2 = true;
+        } else if (controllers.find("memory") != std::string::npos) {
             v1_relative = fs::path(path).relative_path();
+            has_v1_memory = true;
+        }
     }
-    if (!v2_relative.empty()) {
+    if (has_v2) {
         apply_cgroup_hierarchy(snapshot, "/sys/fs/cgroup", v2_relative,
                                "memory.max", "memory.current",
                                std::numeric_limits<std::uint64_t>::max());
-    } else if (!v1_relative.empty()) {
+    } else if (has_v1_memory) {
         apply_cgroup_hierarchy(snapshot, "/sys/fs/cgroup/memory", v1_relative,
                                "memory.limit_in_bytes", "memory.usage_in_bytes",
                                (std::uint64_t{1} << 60));
