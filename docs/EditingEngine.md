@@ -76,3 +76,8 @@ ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow remain the concrete native 
 Transitions, overlapping video layers, multiple independently editable audio lanes, effects, keyframes, project persistence and native OTIO library round-tripping are not yet implemented. WAVE currently creates a separate mixed audio artifact; it is not a full timeline-native audio editor. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge cases and broader media compatibility still need fixture coverage.
 
 GPU acceleration, artifact checksums, crash recovery, a production AI planner policy, and editor UI integration remain pending. The configured command adapters do not themselves prove model quality, GPU compatibility, or backend availability. This is not yet a production-ready full video editor engine.
+
+## Engine execution budgets
+
+The engine applies configurable limits before dispatch: at most 128 plan steps, 3 attempts per step, 256 planned attempts across a job, 4 MiB of serialized job inputs, and 4 MiB of serialized inputs per step. Successful worker outputs are serialized and checked against a 16 MiB per-step and 64 MiB per-job output budget before they are retained or passed to later steps. Configure these defaults through `EngineOptions::limits` for the deployment's workload envelope. These are serialized-payload limits, not hard process-memory quotas; worker allocations and native media artifacts still require OS/container limits.
+
