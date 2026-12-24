@@ -52,7 +52,16 @@ def main() -> int:
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--manifest", type=Path, default=None)
+    parser.add_argument(
+        "--feature-names",
+        required=True,
+        help="Comma-separated telemetry channels in exact input order.",
+    )
     args = parser.parse_args()
+
+    features = [value.strip() for value in args.feature_names.split(",") if value.strip()]
+    if not features or len(set(features)) != len(features):
+        raise SystemExit("--feature-names must contain unique, non-empty channel names.")
 
     checkpoint = args.checkpoint.resolve()
     output = args.output.resolve()
@@ -87,11 +96,12 @@ def main() -> int:
             str(staging),
             local_files_only=True,
             use_safetensors=True,
+            num_input_channels=len(features),
         ).cpu().eval()
 
         context = int(model.config.context_length)
         horizon = int(model.config.prediction_length)
-        channels = int(getattr(model.config, "num_input_channels", 1))
+        channels = len(features)
         if context <= 0 or horizon <= 0 or channels <= 0:
             raise RuntimeError(
                 f"Invalid model dimensions: context={context}, "
@@ -172,6 +182,8 @@ def main() -> int:
             "shape": ["batch", context, channels],
             "context_length": context,
             "channels": channels,
+            "features": features,
+            "channel_mode": "shared per-channel forecasting; cross-channel mixing is not enabled in this pretrained configuration",
         },
         "output": {
             "name": "prediction_outputs",
