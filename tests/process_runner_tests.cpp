@@ -3,6 +3,7 @@
 #include <cassert>
 #include <chrono>
 #include <string>
+#include <stdexcept>
 
 using namespace std::chrono_literals;
 
