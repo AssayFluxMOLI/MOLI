@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/upstream/MOLI 12 - NLOHMANN-JSON/single_include")
-add_library(moli_engine STATIC src/engine.cpp)
+add_library(moli_engine STATIC src/engine.cpp src/memory_manager.cpp)
 add_library(MOLI::Engine ALIAS moli_engine)
 target_include_directories(moli_engine PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -24,6 +24,10 @@ if(MOLI_BUILD_TESTS)
   add_executable(moli_toolchain_integration_tests tests/toolchain_integration_tests.cpp)
   target_link_libraries(moli_toolchain_integration_tests PRIVATE MOLI::Engine)
   add_test(NAME moli_toolchain_integration_tests COMMAND moli_toolchain_integration_tests)
+
+  add_executable(moli_memory_manager_tests tests/memory_manager_tests.cpp)
+  target_link_libraries(moli_memory_manager_tests PRIVATE MOLI::Engine)
+  add_test(NAME moli_memory_manager_tests COMMAND moli_memory_manager_tests)
 endif()
 
 message(STATUS "MOLI ${PROJECT_VERSION}: central orchestration engine")

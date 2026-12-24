@@ -1,0 +1,47 @@
+#include "moli/memory/memory_manager.hpp"
+#include <cassert>
+#include <cstdint>
+using namespace moli::memory;
+
+int main() {
+    Policy policy;
+    policy.reserve_bytes = 100;
+    policy.reserve_fraction = 0.10;
+    policy.max_concurrent_jobs = 1;
+    MemoryGovernor governor(policy);
+
+    MemorySnapshot healthy{10000, 8000, 1000, true};
+    assert(governor.classify(healthy) == Pressure::normal);
+    assert(governor.assess(healthy, 1000).allowed);
+
+    MemorySnapshot unknown{};
+    assert(!governor.assess(unknown, 1).allowed);
+
+    MemorySnapshot critical{10000, 500, 9000, true};
+    assert(governor.classify(critical) == Pressure::critical);
+    assert(!governor.assess(critical, 10).allowed);
+
+    WorkQueue queue(governor);
+    assert(queue.enqueue({"render", "ffmpeg", 1000, 1, 0}));
+    assert(queue.enqueue({"infer", "onnx", 500, 5, 0}));
+    assert(!queue.enqueue({"infer", "onnx", 500, 5, 0}));
+    assert(queue.queued() == 2);
+
+    auto first = queue.try_start_next(healthy);
+    assert(first.has_value());
+    assert(first->item.id == "infer"); // priority order
+    assert(queue.running() == 1);
+    assert(!queue.try_start_next(healthy)); // one permit at a time
+    assert(queue.reserved_bytes() == 500);
+    assert(queue.complete("infer"));
+    assert(!queue.complete("infer"));
+
+    auto second = queue.try_start_next(healthy);
+    assert(second.has_value() && second->item.id == "render");
+    assert(queue.complete("render"));
+    assert(queue.queued() == 0 && queue.running() == 0);
+
+    MemorySnapshot pressure{10000, 2000, 7000, true};
+    assert(!queue.try_start_next(pressure));
+    return 0;
+}
