@@ -41,11 +41,14 @@ itself an installed worker; only concrete plugins registered in `ToolRegistry` c
 - **Process runner:** uses absolute executable paths from a command-ID allowlist and
   `posix_spawn` argument arrays; it does not invoke a shell. It applies a fixed minimal
   environment, execution timeout, cancellation, and bounded combined stdout/stderr capture.
+- **ORBIT:** probes and validates an ordered list of source clips, verifies source ranges,
+  and emits an OpenTimelineIO-compatible `Timeline.1` document with a video track.
 - **LENS:** runs FFprobe against an input file under configured input roots and returns
   parsed stream/container metadata.
-- **FORGE:** accepts a bounded trim range, renders MP4 with fixed encoding options into a
-  configured output root, then probes the output and checks that it is a non-empty video
-  artifact. Existing output files are not overwritten.
+- **FORGE:** accepts either a bounded single-source trim or an ordered clip list (including
+  ORBIT's previous-step output), writes a private temporary concat manifest, renders MP4
+  with fixed encoding options into a configured output root, then probes the output and
+  checks that it is a non-empty video artifact. Existing output files are not overwritten.
 
 ## Important limitations
 
@@ -61,8 +64,11 @@ during a render. Applications running multiple Engine instances should share one
 `MemoryAdmissionController` through `EngineOptions` to avoid independent admission
 budgets. Device-specific profiling and stress tests remain necessary.
 
-Only LENS and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT,
-PIXEL, WAVE, VOX, SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain
-catalogued roles awaiting their own adapters. Full timeline editing, audio-only rendering,
-GPU acceleration, artifact checksums, crash recovery and editor UI integration remain
-pending. This is not yet a production-ready full video editor engine.
+ORBIT, LENS and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT
+currently emits one sequential video track: transitions, overlapping layers, audio tracks,
+effects, keyframes, project persistence and native OTIO library round-tripping are not yet
+implemented. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge
+cases and broader media compatibility still need fixture coverage. PIXEL, WAVE, VOX,
+SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain catalogued roles
+awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and
+editor UI integration remain pending. This is not yet a production-ready full video editor engine.
