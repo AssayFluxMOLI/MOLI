@@ -11,7 +11,7 @@ import signal
 import tempfile
 import time
 
-FEATURES = ["total_bytes", "available_bytes", "process_bytes"]
+from granite_contract import MOLI_MEMORY_FEATURES
 _STOP = False
 
 
@@ -157,7 +157,7 @@ def main() -> int:
         input_spec = manifest["input"]
         features = input_spec["features"]
         context = input_spec["context_length"]
-        if features != FEATURES or input_spec["channels"] != len(FEATURES):
+        if features != MOLI_MEMORY_FEATURES or input_spec["channels"] != len(MOLI_MEMORY_FEATURES):
             raise ValueError("model manifest does not use MOLI's exact MemorySnapshot feature order")
         if not isinstance(context, int) or isinstance(context, bool) or not 1 <= context <= 4096:
             raise ValueError("model manifest has an invalid context length")
