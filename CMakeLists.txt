@@ -20,6 +20,7 @@ add_library(moli_engine STATIC
   src/orbit_worker.cpp
   src/backend_workers.cpp)
 add_library(MOLI::Engine ALIAS moli_engine)
+set_target_properties(moli_engine PROPERTIES EXPORT_NAME Engine)
 target_include_directories(moli_engine PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
