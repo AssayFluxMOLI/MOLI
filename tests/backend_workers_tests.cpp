@@ -87,6 +87,16 @@ int main() {
     assert(copied.success);
     assert(copied.outputs.at("worker") == "PIXEL");
     assert(fs::file_size(root / "copied.wav") == fs::file_size(input));
+
+    auto capped_spec = spec;
+    capped_spec.codename = "PIXEL-CAPPED";
+    capped_spec.maximum_output_bytes = 3;
+    moli::workers::CommandWorker capped_worker(runner, capped_spec);
+    const auto capped = capped_worker.execute(context, {
+        {"input_path", input.string()}, {"output_path", (root / "capped.wav").string()}
+    });
+    assert(!capped.success);
+    assert(!fs::exists(root / "capped.wav"));
     const auto overwrite_denied = copy_worker.execute(context, {
         {"input_path", input.string()}, {"output_path", (root / "copied.wav").string()}
     });
