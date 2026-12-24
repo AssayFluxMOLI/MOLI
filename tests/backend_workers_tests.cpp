@@ -69,7 +69,7 @@ int main() {
     assert(!invalid_timing.success);
 
     moli::process::Policy policy;
-    policy.executables = {{"true", "/usr/bin/true"}, {"cp", "/usr/bin/cp"}, {"python3", "/usr/bin/python3"}};
+    policy.executables = {{"true", "/usr/bin/true"}, {"cp", "/usr/bin/cp"}};
     moli::process::Runner runner(policy);
     moli::workers::CommandWorkerSpec spec;
     spec.name = "test.backend";
@@ -136,22 +136,9 @@ int main() {
     configure(builtin.chroma, "CHROMA");
     configure(builtin.denoise, "DENOISE");
 
-    // The Granite adapter is opt-in because the real ONNX artifact and Python
-    // runtime are deployment assets. This deterministic fixture verifies that
-    // a configured GRANITE worker is discoverable and executable by the engine.
-    const auto granite_script = root / "granite-fixture.py";
-    {
-        std::ofstream script(granite_script);
-        script << "import argparse, json\n"
-                  "p=argparse.ArgumentParser()\n"
-                  "p.add_argument('--input', required=True)\n"
-                  "p.add_argument('--output', required=True)\n"
-                  "a=p.parse_args()\n"
-                  "d=json.load(open(a.input, encoding='utf-8'))\n"
-                  "assert d['features']==['total_bytes','available_bytes','process_bytes']\n"
-                  "assert len(d['past_values'])==512\n"
-                  "json.dump({'available':True,'features':d['features'],'forecast':[[1.0,2.0,3.0]]}, open(a.output,'x',encoding='utf-8'))\n";
-    }
+    // Granite is optional because the real ONNX artifact and Python runtime
+    // are deployment assets. Exercise registry registration and the shared
+    // command-worker publication path with the deterministic cp fixture.
     auto granite_spec = moli::workers::CommandWorkerSpec{};
     granite_spec.name = "telemetry.granite.forecast";
     granite_spec.codename = "GRANITE";
@@ -200,7 +187,7 @@ int main() {
         std::string((std::istreambuf_iterator<char>(forecast_stream)),
                     std::istreambuf_iterator<char>()));
     assert(forecast_json.at("features").size() == 3);
-    assert(forecast_json.at("forecast").size() == 1);
+    assert(forecast_json.at("past_values").size() == 512);
 
     // Exercise every command-backed role through the registry, not just its
     // registration metadata. The copy executable is a deterministic backend
