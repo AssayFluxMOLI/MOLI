@@ -43,7 +43,7 @@ jobs:
           FEATURE_NAMES: ${{ inputs.feature_names }}
         run: |
           python tools/models/export_granite_ttm.py --feature-names "$FEATURE_NAMES"
-          sha256sum Assets/Models/GraniteTTM/model.onnx > Assets/Models/GraniteTTM/SHA256SUMS
+          sha256sum Assets/Models/GraniteTTM/model.onnx Assets/Models/GraniteTTM/model.onnx.manifest.json > Assets/Models/GraniteTTM/SHA256SUMS
           cat Assets/Models/GraniteTTM/model.onnx.manifest.json
 
       - name: Upload validated ONNX package
