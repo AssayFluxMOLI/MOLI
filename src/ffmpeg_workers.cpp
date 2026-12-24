@@ -346,7 +346,7 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
     // the artifact has passed validation; FFmpeg never opens the user path.
     std::string staging_pattern = (output.parent_path() / ".moli-render-XXXXXX").string();
     std::vector<char> staging_name(staging_pattern.begin(), staging_pattern.end());
-    staging_name.push_back('\\0');
+    staging_name.push_back('\0');
     char* created_staging = ::mkdtemp(staging_name.data());
     if (!created_staging)
         return engine::ToolResult::fail(std::string("Unable to create private render directory: ") + std::strerror(errno));
