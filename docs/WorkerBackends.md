@@ -23,9 +23,9 @@ The command-backed workers are executable adapters, not bundled implementations 
 
 1. Add each backend executable to `process::Policy::executables` using a stable command ID and an absolute executable path.
 2. Construct each `CommandWorkerSpec` with its name, stable codename, command ID, input roots, output root, flags, timeout, memory estimate, and an allowlist of option-name-to-flag mappings.
-3. Create `BuiltinWorkerConfig` and call `register_builtin_workers(registry, runner, config)` before the registry is used by an engine.
-4. Construct `LlamaPlanner` separately and pass it to `Engine::run(job, planner)`. SAGE is a planner, not a media tool.
-5. Register the existing ORBIT, LENS, WAVE, and FORGE workers in the same registry.
+3. Create `BuiltinWorkerConfig`, including `ffmpeg`, `timeline`, the eight backend specs, and the SCRIBE output directory.
+4. Call `register_builtin_workers(registry, runner, config)` once before the registry is used. It registers ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE.
+5. Construct `LlamaPlanner` separately and pass it to `Engine::run(job, planner)`. SAGE is a planner, not a media tool.
 
 `CommandWorker` accepts `input_path`, `output_path`, and an optional `options` object. Only option keys declared in the worker's configuration are forwarded. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root; the worker refuses overwrite and verifies that the backend actually produced a non-empty artifact.
 
