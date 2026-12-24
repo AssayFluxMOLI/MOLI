@@ -41,6 +41,11 @@ class GraniteInferenceContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             load_contract(self.manifest, self.model)
 
+    def test_rejects_manifest_with_non_moli_channels(self):
+        self.write_manifest(input={"name": "past_values", "features": ["cpu_percent", "memory_percent", "queue_depth"], "context_length": 512, "channels": 3})
+        with self.assertRaisesRegex(ValueError, "MemorySnapshot order"):
+            load_contract(self.manifest, self.model)
+
     def test_rejects_unvalidated_manifest(self):
         self.write_manifest(validation={"onnx_checker": "passed"})
         with self.assertRaisesRegex(ValueError, "validations"):
