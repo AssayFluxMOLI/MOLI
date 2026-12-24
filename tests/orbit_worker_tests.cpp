@@ -66,6 +66,16 @@ int main() {
     });
     assert(!invalid.success);
 
+    bool rejected_oversized_timeline = false;
+    try {
+        auto invalid_config = config;
+        invalid_config.maximum_clips = 129;
+        moli::media::OrbitWorker invalid_orbit(runner, invalid_config);
+    } catch (const std::invalid_argument&) {
+        rejected_oversized_timeline = true;
+    }
+    assert(rejected_oversized_timeline);
+
     fs::remove_all(root);
     return 0;
 }
