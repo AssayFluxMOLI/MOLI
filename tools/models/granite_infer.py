@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verified CPU inference entry point for MOLI's Granite TTM-R2 asset."""
 from __future__ import annotations
-import argparse, hashlib, json, math, sys
+import argparse, hashlib, json, math, os, sys
 from pathlib import Path
 import numpy as np
 from granite_contract import parse_feature_names
@@ -74,6 +74,24 @@ def parse_request(raw: bytes, contract: dict) -> np.ndarray:
     values = np.asarray(rows, dtype=np.float32)
     return values[np.newaxis, :, :]
 
+def write_output(path: Path, response: dict) -> None:
+    """Create a private result file without following or replacing a path."""
+    payload = (json.dumps(response, allow_nan=False) + "\\n").encode("utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb", closefd=True) as stream:
+            descriptor = -1
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+
+
 def run_inference(model_path: Path, values: np.ndarray, contract: dict) -> list:
     try:
         import onnxruntime as ort
@@ -97,6 +115,7 @@ def main() -> int:
     parser.add_argument("--manifest", type=Path, default=Path("Assets/Models/GraniteTTM/model.onnx.manifest.json"))
     parser.add_argument("--model", type=Path, default=Path("Assets/Models/GraniteTTM/model.onnx"))
     parser.add_argument("--input", type=Path, required=True, help="JSON telemetry window")
+    parser.add_argument("--output", type=Path, help="Optional result JSON file; created without overwriting")
     args = parser.parse_args()
     try:
         contract = load_contract(args.manifest, args.model)
@@ -104,7 +123,11 @@ def main() -> int:
             raw = stream.read(MAX_REQUEST_BYTES + 1)
         values = parse_request(raw, contract)
         forecast = run_inference(args.model, values, contract)
-        print(json.dumps({"features": contract["features"], "forecast": forecast}, allow_nan=False))
+        response = {"features": contract["features"], "forecast": forecast}
+        if args.output:
+            write_output(args.output, response)
+        else:
+            print(json.dumps(response, allow_nan=False))
         return 0
     except (OSError, ValueError, RuntimeError) as error:
         print(f"granite-infer: {error}", file=sys.stderr)
