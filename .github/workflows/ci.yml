@@ -20,12 +20,13 @@ jobs:
           sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
       - name: Configure Release build
         run: |
+          set -o pipefail
           mkdir -p build-artifacts
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON 2>&1 | tee build-artifacts/configure.log
       - name: Build
-        run: cmake --build build --parallel 2 2>&1 | tee build-artifacts/build.log
+        run: set -o pipefail; cmake --build build --parallel 2 2>&1 | tee build-artifacts/build.log
       - name: Run tests
-        run: ctest --test-dir build --output-on-failure 2>&1 | tee build-artifacts/ctest.log
+        run: set -o pipefail; ctest --test-dir build --output-on-failure 2>&1 | tee build-artifacts/ctest.log
       - name: Verify installed CMake package
         run: |
           cmake --install build --prefix "$PWD/stage"
@@ -45,15 +46,16 @@ jobs:
           CXXFLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
           LDFLAGS: -fsanitize=address,undefined
         run: |
+          set -o pipefail
           mkdir -p build-artifacts
           cmake -S . -B build-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON 2>&1 | tee build-artifacts/sanitizer-configure.log
       - name: Build
-        run: cmake --build build-sanitized --parallel 2 2>&1 | tee build-artifacts/sanitizer-build.log
+        run: set -o pipefail; cmake --build build-sanitized --parallel 2 2>&1 | tee build-artifacts/sanitizer-build.log
       - name: Run tests
         env:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: ctest --test-dir build-sanitized --output-on-failure 2>&1 | tee build-artifacts/sanitizer-ctest.log
+        run: set -o pipefail; ctest --test-dir build-sanitized --output-on-failure 2>&1 | tee build-artifacts/sanitizer-ctest.log
       - name: Upload sanitizer diagnostics
         if: always()
         uses: actions/upload-artifact@v4
