@@ -26,6 +26,15 @@ bool ToolRegistry::contains(const std::string& name) const {
     return static_cast<bool>(find(name));
 }
 
+std::vector<ToolDescriptor> ToolRegistry::describe() const {
+    std::vector<ToolDescriptor> descriptors;
+    descriptors.reserve(tools_.size());
+    for (const auto& [name, tool] : tools_) {
+        descriptors.push_back(ToolDescriptor{name, tool->description(), tool->input_schema()});
+    }
+    return descriptors;
+}
+
 Engine::Engine(const ToolRegistry& tools, EventHandler events)
     : tools_(tools), events_(std::move(events)) {}
 

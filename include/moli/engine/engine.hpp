@@ -40,10 +40,18 @@ struct ToolResult {
     static ToolResult fail(std::string error);
 };
 
+struct ToolDescriptor {
+    std::string name;
+    std::string description;
+    Payload input_schema{Payload::object()};
+};
+
 class Tool {
 public:
     virtual ~Tool() = default;
     [[nodiscard]] virtual std::string name() const = 0;
+    [[nodiscard]] virtual std::string description() const { return {}; }
+    [[nodiscard]] virtual Payload input_schema() const { return Payload::object(); }
     virtual ToolResult execute(const ToolContext& context, const Payload& inputs) = 0;
 };
 
@@ -52,6 +60,7 @@ public:
     void add(std::shared_ptr<Tool> tool);
     [[nodiscard]] std::shared_ptr<Tool> find(const std::string& name) const;
     [[nodiscard]] bool contains(const std::string& name) const;
+    [[nodiscard]] std::vector<ToolDescriptor> describe() const;
 private:
     std::map<std::string, std::shared_ptr<Tool>> tools_;
 };

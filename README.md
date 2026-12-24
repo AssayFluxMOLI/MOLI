@@ -19,7 +19,7 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 5. Failed steps are retried up to their configured attempt limit. If still unsuccessful, later steps are marked skipped.
 6. Cancellation and lifecycle events are exposed to the host application. Observer failures cannot interrupt the pipeline.
 
-The planner interface is replaceable: an AI planner can be connected without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through ToolRegistry. Tool payloads use the vendored nlohmann/json library so adapters can exchange structured media metadata rather than flat strings.
+The planner interface is replaceable: an AI planner can inspect ToolRegistry::describe() to discover registered tool names, descriptions, and JSON input schemas, then produce a validated plan without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through ToolRegistry. Tool payloads use the vendored nlohmann/json library so adapters can exchange structured media metadata rather than flat strings.
 
 ### Build and test
 
