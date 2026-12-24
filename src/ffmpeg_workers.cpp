@@ -477,6 +477,21 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
     filter << "amix=inputs=" << sources.size()
            << ":duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95[outa]";
 
+    // Keep the final destination out of FFmpeg's control. Render and validate
+    // in a private sibling directory, then publish atomically without replace.
+    std::string staging_pattern = (output.parent_path() / ".moli-audio-XXXXXX").string();
+    std::vector<char> staging_name(staging_pattern.begin(), staging_pattern.end());
+    staging_name.push_back('\\0');
+    char* created_staging = ::mkdtemp(staging_name.data());
+    if (!created_staging)
+        return engine::ToolResult::fail(std::string("Unable to create private audio directory: ") + std::strerror(errno));
+    const fs::path staging_directory(created_staging);
+    struct StagingGuard {
+        fs::path path;
+        ~StagingGuard() { std::error_code ignored; fs::remove_all(path, ignored); }
+    } staging_guard{staging_directory};
+    const fs::path staged_output = staging_directory / "render.m4a";
+
     process::Request render;
     render.executable_id = config_.ffmpeg_command_id;
     render.timeout = config_.timeout;
@@ -488,30 +503,27 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
     }
     render.arguments.insert(render.arguments.end(), {"-filter_complex", filter.str(),
         "-map", "[outa]", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
-        "-f", "ipod", output.string()});
+        "-f", "ipod", staged_output.string()});
     const auto rendered = runner_.run(render, context.cancellation);
     if (!rendered.launched || rendered.exit_code != 0 || rendered.timed_out || rendered.cancelled) {
-        std::error_code ignored;
-        fs::remove(output, ignored);
         error = rendered.error.empty() ? "FFmpeg audio mix failed" : rendered.error;
         if (!rendered.output.empty()) error += ": " + rendered.output;
         return engine::ToolResult::fail(error);
     }
     std::error_code ec;
-    if (!fs::is_regular_file(output, ec) || ec || fs::file_size(output, ec) == 0 || ec) {
-        fs::remove(output, ec);
+    if (!fs::is_regular_file(staged_output, ec) || ec ||
+        fs::file_size(staged_output, ec) == 0 || ec)
         return engine::ToolResult::fail("WAVE did not produce a non-empty regular audio artifact");
-    }
     engine::Payload output_metadata;
-    if (!probe_media(runner_, config_, output, output_metadata, error, context.cancellation) ||
-        !has_audio_stream(output_metadata) || media_duration(output_metadata) <= 0.0) {
-        fs::remove(output, ec);
+    if (!probe_media(runner_, config_, staged_output, output_metadata, error, context.cancellation) ||
+        !has_audio_stream(output_metadata) || media_duration(output_metadata) <= 0.0)
         return engine::ToolResult::fail(error.empty() ? "Mixed audio artifact failed media validation" : error);
-    }
-    const auto bytes = fs::file_size(output, ec);
-    if (ec) {
-        fs::remove(output, ec);
-        return engine::ToolResult::fail("Unable to inspect mixed audio artifact size");
+    const auto bytes = fs::file_size(staged_output, ec);
+    if (ec) return engine::ToolResult::fail("Unable to inspect mixed audio artifact size");
+    if (::link(staged_output.c_str(), output.c_str()) != 0) {
+        if (errno == EEXIST)
+            return engine::ToolResult::fail("Output file already exists");
+        return engine::ToolResult::fail(std::string("Unable to publish mixed audio artifact: ") + std::strerror(errno));
     }
     return engine::ToolResult::ok({{"worker", "WAVE"}, {"output_path", output.string()},
         {"size_bytes", bytes}, {"track_count", sources.size()},
