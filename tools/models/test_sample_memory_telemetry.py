@@ -39,7 +39,7 @@ class GraniteTelemetrySamplerTests(unittest.TestCase):
     def test_reads_cgroup_v1_memory_controller(self):
         memory_mount = self.cgroup / "memory"
         (memory_mount / "slice" / "moli.service").mkdir(parents=True)
-        (self.proc / "42" / "cgroup").write_text("5:cpu,memory:/slice/moli.service\\n", encoding="ascii")
+        (self.proc / "42" / "cgroup").write_text("5:cpu,memory:/slice/moli.service\n", encoding="ascii")
         (memory_mount / "memory.limit_in_bytes").write_text(str(10 * 1024 * 1024), encoding="ascii")
         (memory_mount / "memory.usage_in_bytes").write_text(str(4 * 1024 * 1024), encoding="ascii")
         (memory_mount / "slice" / "memory.limit_in_bytes").write_text(str(12 * 1024 * 1024), encoding="ascii")
