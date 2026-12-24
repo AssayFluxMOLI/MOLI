@@ -1,6 +1,7 @@
 #include "moli/engine/engine.hpp"
 #include <cassert>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 using namespace moli::engine;
