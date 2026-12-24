@@ -3,6 +3,8 @@
 #include "moli/engine/engine.hpp"
 #include "moli/process/process_runner.hpp"
 
+#include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
