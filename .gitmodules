@@ -1,0 +1,12 @@
+[submodule "onnxruntime-onnx"]
+	path = upstream/09/cmake/external/onnx
+	url = https://github.com/onnx/onnx.git
+
+[submodule "onnxruntime-libprotobuf-mutator"]
+	path = upstream/09/cmake/external/libprotobuf-mutator
+	url = https://github.com/google/libprotobuf-mutator.git
+
+[submodule "onnxruntime-emsdk"]
+	path = upstream/09/cmake/external/emsdk
+	url = https://github.com/emscripten-core/emsdk.git
+	branch = 4.0.23
