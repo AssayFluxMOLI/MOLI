@@ -34,10 +34,11 @@ target_compile_features(moli_engine PUBLIC cxx_std_20)
 
 if(MOLI_BUILD_TESTS)
   enable_testing()
+  find_package(Threads REQUIRED)
   foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests ffmpeg_worker_tests orbit_worker_tests backend_workers_tests)
     set(test_executable "moli_${test_target}")
     add_executable(${test_executable} tests/${test_target}.cpp)
-    target_link_libraries(${test_executable} PRIVATE MOLI::Engine)
+    target_link_libraries(${test_executable} PRIVATE MOLI::Engine Threads::Threads)
     target_compile_options(${test_executable} PRIVATE
       $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-UNDEBUG>
       $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>)
