@@ -4,10 +4,9 @@ from __future__ import annotations
 import argparse, hashlib, json, math, os, sys
 from pathlib import Path
 import numpy as np
-from granite_contract import parse_feature_names
+from granite_contract import MOLI_MEMORY_FEATURES, parse_feature_names
 
 MAX_REQUEST_BYTES = 16 * 1024 * 1024
-MOLI_MEMORY_FEATURES = ["total_bytes", "available_bytes", "process_bytes"]
 PINNED_MODEL_REVISION = "5b53f7d55d58e6af41957533437d6a1c86c59b61"
 PINNED_CHECKPOINT_SHA256 = "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710"
 
