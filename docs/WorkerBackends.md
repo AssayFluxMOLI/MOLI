@@ -27,7 +27,7 @@ The command-backed workers are executable adapters, not bundled implementations 
 4. Call `register_builtin_workers(registry, runner, config)` once before the registry is used. It registers ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE.
 5. Construct `LlamaPlanner` separately and pass it to `Engine::run(job, planner)`. SAGE is a planner, not a media tool.
 
-`CommandWorker` accepts `input_path`, `output_path`, and an optional `options` object. Only option keys declared in the worker's configuration are forwarded. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root; the worker refuses overwrite and verifies that the backend actually produced a non-empty artifact.
+`CommandWorker` accepts `input_path`, `output_path`, and an optional `options` object. Only option keys declared in the worker's configuration are forwarded. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root; the worker refuses overwrite and verifies that the backend actually produced a non-empty regular file. Each invocation receives a unique private `0700` staging directory created atomically with `mkdtemp`; only a verified artifact is hard-linked into the final destination, so an attacker cannot pre-place a symlink at a predictable staging filename.
 
 SCRIBE accepts ordered `segments` with `start_seconds`, `end_seconds`, and `text`, plus a simple `.srt` `output_name`. It writes a private staging file and publishes without replacing an existing output.
 
