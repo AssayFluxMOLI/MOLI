@@ -28,6 +28,15 @@ class GraniteFeatureContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at most 64"):
             parse_feature_names(",".join(f"channel_{i}" for i in range(65)))
 
+    def test_requires_exact_moli_memory_feature_contract(self):
+        from granite_contract import parse_moli_memory_features
+        self.assertEqual(
+            parse_moli_memory_features("total_bytes,available_bytes,process_bytes"),
+            ["total_bytes", "available_bytes", "process_bytes"],
+        )
+        with self.assertRaisesRegex(ValueError, "MemorySnapshot feature order"):
+            parse_moli_memory_features("cpu_percent,memory_percent,queue_depth")
+
     def test_rejects_oversized_input(self):
         with self.assertRaisesRegex(ValueError, "4096"):
             parse_feature_names("a" * 4097)
