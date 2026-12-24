@@ -5,6 +5,118 @@
 
 namespace moli::engine {
 namespace {
+bool schema_type_matches(const Payload& value, const std::string& type) {
+    if (type == "object") return value.is_object();
+    if (type == "array") return value.is_array();
+    if (type == "string") return value.is_string();
+    if (type == "number") return value.is_number();
+    if (type == "integer") return value.is_number_integer() || value.is_number_unsigned();
+    if (type == "boolean") return value.is_boolean();
+    if (type == "null") return value.is_null();
+    return false;
+}
+
+bool validate_schema(const Payload& schema, const Payload& value,
+                     const std::string& path, std::string& error) {
+    if (!schema.is_object() || schema.empty()) return true;
+    if (schema.contains("type") && schema["type"].is_string() &&
+        !schema_type_matches(value, schema["type"].get<std::string>())) {
+        error = path + " must be " + schema["type"].get<std::string>();
+        return false;
+    }
+    if (schema.contains("enum") && schema["enum"].is_array()) {
+        bool found = false;
+        for (const auto& allowed : schema["enum"]) found = found || allowed == value;
+        if (!found) { error = path + " is not an allowed value"; return false; }
+    }
+    if (value.is_object()) {
+        if (schema.contains("required") && schema["required"].is_array()) {
+            for (const auto& key : schema["required"]) {
+                if (!key.is_string() || !value.contains(key.get<std::string>())) {
+                    error = path + " is missing a required property";
+                    return false;
+                }
+            }
+        }
+        if (schema.contains("properties") && schema["properties"].is_object()) {
+            for (auto it = schema["properties"].begin(); it != schema["properties"].end(); ++it) {
+                if (value.contains(it.key()) &&
+                    !validate_schema(it.value(), value.at(it.key()), path + "." + it.key(), error))
+                    return false;
+            }
+        }
+        if (schema.value("additionalProperties", true) == false &&
+            schema.contains("properties") && schema["properties"].is_object()) {
+            for (auto it = value.begin(); it != value.end(); ++it) {
+                if (!schema["properties"].contains(it.key())) {
+                    error = path + " contains an unsupported property: " + it.key();
+                    return false;
+                }
+            }
+        }
+    }
+    if (value.is_array()) {
+        if (schema.contains("minItems") && schema["minItems"].is_number_unsigned() &&
+            value.size() < schema["minItems"].get<std::size_t>()) {
+            error = path + " has fewer items than permitted";
+            return false;
+        }
+        if (schema.contains("maxItems") && schema["maxItems"].is_number_unsigned() &&
+            value.size() > schema["maxItems"].get<std::size_t>()) {
+            error = path + " has more items than permitted";
+            return false;
+        }
+        if (schema.contains("items") && schema["items"].is_object()) {
+            for (std::size_t i = 0; i < value.size(); ++i) {
+                if (!validate_schema(schema["items"], value[i],
+                                     path + "[" + std::to_string(i) + "]", error))
+                    return false;
+            }
+        }
+    }
+    if (value.is_string()) {
+        const auto length = value.get_ref<const std::string&>().size();
+        if (schema.contains("minLength") && schema["minLength"].is_number_integer() &&
+            length < schema["minLength"].get<std::size_t>()) {
+            error = path + " is shorter than permitted";
+            return false;
+        }
+        if (schema.contains("maxLength") && schema["maxLength"].is_number_integer() &&
+            length > schema["maxLength"].get<std::size_t>()) {
+            error = path + " is longer than permitted";
+            return false;
+        }
+    }
+    if (value.is_number()) {
+        const double number = value.get<double>();
+        if (!std::isfinite(number)) { error = path + " must be finite"; return false; }
+        if (schema.contains("minimum") && schema["minimum"].is_number() &&
+            number < schema["minimum"].get<double>()) {
+            error = path + " is below the permitted minimum";
+            return false;
+        }
+        if (schema.contains("maximum") && schema["maximum"].is_number() &&
+            number > schema["maximum"].get<double>()) {
+            error = path + " exceeds the permitted maximum";
+            return false;
+        }
+        if (schema.contains("exclusiveMinimum") && schema["exclusiveMinimum"].is_number() &&
+            number <= schema["exclusiveMinimum"].get<double>()) {
+            error = path + " must be greater than the exclusive minimum";
+            return false;
+        }
+    }
+    if (schema.contains("anyOf") && schema["anyOf"].is_array()) {
+        bool matched = false;
+        for (const auto& option : schema["anyOf"]) {
+            std::string ignored;
+            if (validate_schema(option, value, path, ignored)) { matched = true; break; }
+        }
+        if (!matched) { error = path + " does not match any permitted input shape"; return false; }
+    }
+    return true;
+}
+
 struct PermitGuard {
     std::shared_ptr<memory::MemoryAdmissionController> controller;
     std::string id;
@@ -74,6 +186,13 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
         if (!tools_.contains(step.tool)) { result.error = "Worker is not registered (name or codename): " + step.tool; return result; }
         if (step.max_attempts == 0) { result.error = "Step max_attempts must be at least one: " + step.id; return result; }
         if (!step.inputs.is_object()) { result.error = "Step inputs must be a JSON object: " + step.id; return result; }
+        const auto tool = tools_.find(step.tool);
+        std::string schema_error;
+        if (!validate_schema(tool->input_schema(), step.inputs,
+                             "step '" + step.id + "' inputs", schema_error)) {
+            result.error = "Input validation failed: " + schema_error;
+            return result;
+        }
     }
     std::string previous_step_id;
     for (std::size_t index = 0; index < plan.steps.size(); ++index) {
