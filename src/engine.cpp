@@ -250,7 +250,8 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
         const auto tool = tools_.find(step.tool);
         report.status = StepStatus::running; emit(job, step, StepStatus::running, 0, "Waiting for memory admission");
         bool completed = false;
-        for (std::size_t attempt = 1; attempt <= step.max_attempts; ++attempt) {
+        for (std::size_t attempt_index = 0; attempt_index < step.max_attempts; ++attempt_index) {
+            const std::size_t attempt = attempt_index + 1;
             if (cancellation.stop_requested()) { result.cancelled = true; report.error = "Job cancelled during worker execution"; break; }
             const auto reservation_id = job.id + ":" + step.id + ":" + std::to_string(attempt);
             const auto admission = admission_controller_->acquire(
