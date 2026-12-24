@@ -1,6 +1,7 @@
 #include "moli/memory/memory_manager.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <limits>
 #include <string>
@@ -19,7 +20,13 @@ std::uint64_t fraction_of(std::uint64_t value, double fraction) noexcept {
 }
 
 MemoryGovernor::MemoryGovernor(Policy policy) : policy_(policy) {
-    if (policy_.reserve_fraction < 0.0 || policy_.reserve_fraction >= 1.0 ||
+    // Reject NaN and infinities explicitly: ordered comparisons with NaN are
+    // false, so range checks alone do not validate floating-point policy.
+    if (!std::isfinite(policy_.reserve_fraction) ||
+        !std::isfinite(policy_.critical_threshold) ||
+        !std::isfinite(policy_.high_threshold) ||
+        !std::isfinite(policy_.moderate_threshold) ||
+        policy_.reserve_fraction < 0.0 || policy_.reserve_fraction >= 1.0 ||
         policy_.critical_threshold < 0.0 ||
         policy_.high_threshold < policy_.critical_threshold ||
         policy_.moderate_threshold < policy_.high_threshold ||
