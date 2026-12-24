@@ -86,7 +86,7 @@ Install only the runtime dependencies for inference:
 python3 -m pip install -r tools/models/requirements-granite-runtime.txt
 ```
 
-The export environment is separate and uses `tools/models/requirements-granite-onnx.txt` plus the pinned CPU PyTorch build. Export and validate the ONNX artifact with the Granite Actions workflow before configuring this worker.
+The export environment is separate and uses `tools/models/requirements-granite-onnx.txt` plus the pinned CPU PyTorch build. Export and validate the ONNX artifact with the Granite Actions workflow or run `bash tools/models/export_granite_ttm.sh` locally before configuring this worker.
 
 Granite predictions are recommendations only. They must never increase memory budgets, approve work, alter worker permissions or bypass live admission checks. When configured with `--advisory-failure`, model/data/inference failures become an explicit unavailable artifact and do not block the rest of the job. Missing executable permissions or inability to publish the artifact remain genuine worker failures.
 
