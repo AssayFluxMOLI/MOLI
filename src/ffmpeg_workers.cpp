@@ -2,11 +2,15 @@
 #include "moli/media/orbit_worker.hpp"
 
 #include <algorithm>
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
+#include <unistd.h>
 
 namespace moli::media {
 namespace fs = std::filesystem;
@@ -188,31 +192,109 @@ engine::Payload ForgeWorker::input_schema() const {
         }}};
 }
 engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, const engine::Payload& inputs) {
-    fs::path input, output;
+    fs::path output;
     std::string error;
-    if (!resolve_input(inputs, input_roots_, input, error)) return engine::ToolResult::fail(error);
     if (!resolve_output(inputs, output_root_, output, error)) return engine::ToolResult::fail(error);
-    if (!inputs.contains("start_seconds") || !inputs["start_seconds"].is_number() ||
-        !inputs.contains("duration_seconds") || !inputs["duration_seconds"].is_number())
-        return engine::ToolResult::fail("start_seconds and duration_seconds must be numeric");
-    const double start = inputs["start_seconds"].get<double>();
-    const double duration = inputs["duration_seconds"].get<double>();
-    if (!std::isfinite(start) || !std::isfinite(duration) || start < 0.0 ||
-        duration <= 0.0 || duration > 86400.0)
-        return engine::ToolResult::fail("Render range is outside the supported bounds");
 
-    engine::Payload source_metadata;
-    if (!probe_media(runner_, config_, input, source_metadata, error, context.cancellation))
-        return engine::ToolResult::fail(error);
-    if (!has_video_stream(source_metadata))
-        return engine::ToolResult::fail("FORGE currently requires a video stream in the source media");
+    struct SourceClip { fs::path path; double start; double duration; };
+    std::vector<SourceClip> clips;
+    const engine::Payload* clip_array = nullptr;
+    if (inputs.contains("clips") && inputs["clips"].is_array()) clip_array = &inputs["clips"];
+    else if (context.previous_output && context.previous_output->contains("clips") &&
+             context.previous_output->at("clips").is_array()) clip_array = context.previous_output;
+    if (clip_array) {
+        const auto& list = clip_array->at("clips");
+        if (list.empty() || list.size() > 128)
+            return engine::ToolResult::fail("FORGE accepts between 1 and 128 timeline clips");
+        for (const auto& item : list) {
+            if (!item.is_object() || !item.contains("start_seconds") ||
+                !item["start_seconds"].is_number() || !item.contains("duration_seconds") ||
+                !item["duration_seconds"].is_number())
+                return engine::ToolResult::fail("Each timeline clip requires numeric source start and duration");
+            fs::path path;
+            if (!resolve_input(item, input_roots_, path, error)) return engine::ToolResult::fail(error);
+            const double clip_start = item["start_seconds"].get<double>();
+            const double clip_duration = item["duration_seconds"].get<double>();
+            if (!std::isfinite(clip_start) || !std::isfinite(clip_duration) ||
+                clip_start < 0.0 || clip_duration <= 0.0 || clip_duration > 86400.0)
+                return engine::ToolResult::fail("A timeline clip range is outside supported bounds");
+            engine::Payload source_metadata;
+            if (!probe_media(runner_, config_, path, source_metadata, error, context.cancellation))
+                return engine::ToolResult::fail(error);
+            if (!has_video_stream(source_metadata) ||
+                media_duration(source_metadata) <= 0.0 ||
+                clip_start + clip_duration > media_duration(source_metadata) + 0.05)
+                return engine::ToolResult::fail("A timeline clip has no video or exceeds its source duration");
+            clips.push_back({std::move(path), clip_start, clip_duration});
+        }
+    } else {
+        fs::path input;
+        if (!resolve_input(inputs, input_roots_, input, error)) return engine::ToolResult::fail(error);
+        if (!inputs.contains("start_seconds") || !inputs["start_seconds"].is_number() ||
+            !inputs.contains("duration_seconds") || !inputs["duration_seconds"].is_number())
+            return engine::ToolResult::fail("start_seconds and duration_seconds must be numeric");
+        const double start = inputs["start_seconds"].get<double>();
+        const double duration = inputs["duration_seconds"].get<double>();
+        if (!std::isfinite(start) || !std::isfinite(duration) || start < 0.0 ||
+            duration <= 0.0 || duration > 86400.0)
+            return engine::ToolResult::fail("Render range is outside the supported bounds");
+        engine::Payload source_metadata;
+        if (!probe_media(runner_, config_, input, source_metadata, error, context.cancellation))
+            return engine::ToolResult::fail(error);
+        if (!has_video_stream(source_metadata) || start + duration > media_duration(source_metadata) + 0.05)
+            return engine::ToolResult::fail("Render range exceeds the source video duration");
+        clips.push_back({std::move(input), start, duration});
+    }
+
+    // FFmpeg's concat demuxer uses its own quoting grammar. Reject characters
+    // that could alter manifest parsing instead of attempting ambiguous escaping.
+    std::ostringstream manifest;
+    manifest.imbue(std::locale::classic());
+    manifest << "ffconcat version 1.0\n";
+    double requested_duration = 0.0;
+    for (const auto& clip : clips) {
+        const auto path = clip.path.string();
+        if (path.find_first_of("'\\\\\r\n") != std::string::npos)
+            return engine::ToolResult::fail("A clip path contains characters unsupported by the safe concat manifest");
+        manifest << "file '" << path << "'\n"
+                 << "inpoint " << decimal(clip.start) << "\n"
+                 << "outpoint " << decimal(clip.start + clip.duration) << "\n";
+        requested_duration += clip.duration;
+    }
+
+    std::string temporary_pattern = (output_root_ / "moli-concat-XXXXXX").string();
+    std::vector<char> temporary_name(temporary_pattern.begin(), temporary_pattern.end());
+    temporary_name.push_back('\0');
+    const int manifest_fd = ::mkstemp(temporary_name.data());
+    if (manifest_fd < 0)
+        return engine::ToolResult::fail(std::string("Unable to create private concat manifest: ") + std::strerror(errno));
+    const fs::path manifest_path(temporary_name.data());
+    struct ManifestGuard {
+        fs::path path;
+        ~ManifestGuard() { std::error_code ignored; fs::remove(path, ignored); }
+    } manifest_guard{manifest_path};
+    (void)::fchmod(manifest_fd, 0600);
+    const std::string manifest_text = manifest.str();
+    std::size_t written = 0;
+    while (written < manifest_text.size()) {
+        const auto count = ::write(manifest_fd, manifest_text.data() + written, manifest_text.size() - written);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) {
+            const auto message = std::string("Unable to write concat manifest: ") + std::strerror(errno);
+            ::close(manifest_fd);
+            return engine::ToolResult::fail(message);
+        }
+        written += static_cast<std::size_t>(count);
+    }
+    if (::close(manifest_fd) != 0)
+        return engine::ToolResult::fail("Unable to close concat manifest");
 
     process::Request render;
     render.executable_id = config_.ffmpeg_command_id;
     render.timeout = config_.timeout;
     render.output_limit_bytes = 256U * 1024U;
-    render.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-y",
-        "-ss", decimal(start), "-i", input.string(), "-t", decimal(duration),
+    render.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-n",
+        "-f", "concat", "-safe", "0", "-i", manifest_path.string(),
         "-map", "0:v:0", "-map", "0:a?", "-c:v", "mpeg4", "-q:v", "5",
         "-c:a", "aac", "-movflags", "+faststart", "-f", "mp4", output.string()};
     const auto rendered = runner_.run(render, context.cancellation);
@@ -240,9 +322,9 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
         fs::remove(output, ec);
         return engine::ToolResult::fail("Unable to inspect rendered artifact size");
     }
-    return engine::ToolResult::ok({{"worker", "FORGE"}, {"input_path", input.string()},
-        {"output_path", output.string()}, {"size_bytes", bytes},
-        {"duration_seconds", media_duration(output_metadata)},
+    return engine::ToolResult::ok({{"worker", "FORGE"}, {"output_path", output.string()},
+        {"size_bytes", bytes}, {"requested_duration_seconds", requested_duration},
+        {"duration_seconds", media_duration(output_metadata)}, {"clip_count", clips.size()},
         {"metadata", std::move(output_metadata)}, {"validated", true}});
 }
 

@@ -1,4 +1,5 @@
 #include "moli/media/ffmpeg_workers.hpp"
+#include "moli/media/orbit_worker.hpp"
 
 #include <cassert>
 #include <chrono>
@@ -15,6 +16,7 @@ int main() {
     fs::create_directories(root);
     const auto source = root / "source.mp4";
     const auto output = root / "rendered.mp4";
+    const auto timeline_output = root / "timeline-rendered.mp4";
 
     moli::process::Policy policy;
     policy.executables = {{"ffmpeg", "/usr/bin/ffmpeg"}, {"ffprobe", "/usr/bin/ffprobe"}};
@@ -63,6 +65,28 @@ int main() {
     assert(rendered.outputs.at("validated") == true);
     assert(fs::is_regular_file(output));
     assert(fs::file_size(output) > 0);
+
+    moli::media::TimelineConfig timeline_config;
+    timeline_config.input_roots = {root};
+    timeline_config.timeout = 60s;
+    moli::media::OrbitWorker orbit(runner, timeline_config);
+    const auto timeline_result = orbit.execute(context, {
+        {"name", "two sequential cuts"},
+        {"clips", moli::engine::Payload::array({
+            {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.25}},
+            {{"input_path", source.string()}, {"start_seconds", 0.5}, {"duration_seconds", 0.25}}
+        })}
+    });
+    assert(timeline_result.success);
+    const moli::engine::ToolContext timeline_render_context{
+        job, render_step, prior, {}, &timeline_result.outputs, "timeline"};
+    const auto timeline_rendered = forge.execute(timeline_render_context, {
+        {"output_path", timeline_output.string()}
+    });
+    assert(timeline_rendered.success);
+    assert(timeline_rendered.outputs.at("clip_count") == 2);
+    assert(timeline_rendered.outputs.at("validated") == true);
+    assert(fs::is_regular_file(timeline_output) && fs::file_size(timeline_output) > 0);
 
     const auto outside = root.parent_path() / "outside.mp4";
     const auto denied = lens.execute(context, {{"input_path", outside.string()}});
