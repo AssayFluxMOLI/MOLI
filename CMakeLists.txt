@@ -26,6 +26,10 @@ if(MOLI_BUILD_TESTS)
     set(test_executable "moli_${test_target}")
     add_executable(${test_executable} tests/${test_target}.cpp)
     target_link_libraries(${test_executable} PRIVATE MOLI::Engine)
+    # Keep assert-based test checks active in Release/NDEBUG configurations.
+    target_compile_options(${test_executable} PRIVATE
+      $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-UNDEBUG>
+      $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>)
     add_test(NAME ${test_executable} COMMAND ${test_executable})
   endforeach()
 endif()
