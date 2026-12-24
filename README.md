@@ -21,7 +21,7 @@
 | 17 | SentencePiece |
 | 18 | Taskflow |
 | 19 | XNNPACK |
-| 20 | yaml-cpp |
+| 20 | fmt |
 | 21 | libplacebo |
 | 22 | llama.cpp |
 | 23 | nlohmann/json |
