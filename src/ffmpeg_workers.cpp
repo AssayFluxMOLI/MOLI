@@ -341,6 +341,22 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
             return engine::ToolResult::fail("Audio mix artifact is unavailable or outside the configured output root");
         audio_mix = canonical_audio;
     }
+    // Render inside a private directory on the destination filesystem. The
+    // final name is published with an atomic no-replace hard link only after
+    // the artifact has passed validation; FFmpeg never opens the user path.
+    std::string staging_pattern = (output.parent_path() / ".moli-render-XXXXXX").string();
+    std::vector<char> staging_name(staging_pattern.begin(), staging_pattern.end());
+    staging_name.push_back('\\0');
+    char* created_staging = ::mkdtemp(staging_name.data());
+    if (!created_staging)
+        return engine::ToolResult::fail(std::string("Unable to create private render directory: ") + std::strerror(errno));
+    const fs::path staging_directory(created_staging);
+    struct StagingGuard {
+        fs::path path;
+        ~StagingGuard() { std::error_code ignored; fs::remove_all(path, ignored); }
+    } staging_guard{staging_directory};
+    const fs::path staged_output = staging_directory / "render.mp4";
+
     render.arguments = {"-hide_banner", "-nostdin", "-v", "error", "-n",
         "-f", "concat", "-safe", "0", "-i", manifest_path.string()};
     if (audio_mix) {
@@ -350,31 +366,31 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
         render.arguments.insert(render.arguments.end(), {"-map", "0:v:0", "-map", "0:a?"});
     }
     render.arguments.insert(render.arguments.end(), {"-c:v", "mpeg4", "-q:v", "5",
-        "-c:a", "aac", "-movflags", "+faststart", "-f", "mp4", output.string()});
+        "-c:a", "aac", "-movflags", "+faststart", "-f", "mp4", staged_output.string()});
     const auto rendered = runner_.run(render, context.cancellation);
     if (!rendered.launched || rendered.exit_code != 0 || rendered.timed_out || rendered.cancelled) {
         std::error_code ignored;
-        fs::remove(output, ignored);
         error = rendered.error.empty() ? "FFmpeg render failed" : rendered.error;
         if (!rendered.output.empty()) error += ": " + rendered.output;
         return engine::ToolResult::fail(error);
     }
 
     std::error_code ec;
-    if (!fs::is_regular_file(output, ec) || ec || fs::file_size(output, ec) == 0 || ec) {
-        fs::remove(output, ec);
+    if (!fs::is_regular_file(staged_output, ec) || ec || fs::file_size(staged_output, ec) == 0 || ec)
         return engine::ToolResult::fail("FFmpeg did not produce a non-empty regular output file");
-    }
     engine::Payload output_metadata;
-    if (!probe_media(runner_, config_, output, output_metadata, error, context.cancellation) ||
-        !has_video_stream(output_metadata) || media_duration(output_metadata) <= 0.0) {
-        fs::remove(output, ec);
+    if (!probe_media(runner_, config_, staged_output, output_metadata, error, context.cancellation) ||
+        !has_video_stream(output_metadata) || media_duration(output_metadata) <= 0.0)
         return engine::ToolResult::fail(error.empty() ? "Rendered artifact failed media validation" : error);
-    }
-    const auto bytes = fs::file_size(output, ec);
-    if (ec) {
-        fs::remove(output, ec);
-        return engine::ToolResult::fail("Unable to inspect rendered artifact size");
+    const auto bytes = fs::file_size(staged_output, ec);
+    if (ec) return engine::ToolResult::fail("Unable to inspect rendered artifact size");
+
+    // link(2) is atomic and fails if the destination exists (including a
+    // symlink), closing the check/use race without following the destination.
+    if (::link(staged_output.c_str(), output.c_str()) != 0) {
+        if (errno == EEXIST)
+            return engine::ToolResult::fail("Output file already exists");
+        return engine::ToolResult::fail(std::string("Unable to publish rendered artifact: ") + std::strerror(errno));
     }
     return engine::ToolResult::ok({{"worker", "FORGE"}, {"output_path", output.string()},
         {"size_bytes", bytes}, {"requested_duration_seconds", requested_duration},
