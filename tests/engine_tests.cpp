@@ -65,7 +65,7 @@ void test_memory_admission_gate() {
     options.memory_policy.reserve_bytes = 64ULL * 1024ULL * 1024ULL;
     options.memory_policy.reserve_fraction = 0.10;
     options.memory_probe = [] {
-        return memory::MemorySnapshot{2ULL * 1024ULL * 1024ULL * 1024ULL,
+        return moli::memory::MemorySnapshot{2ULL * 1024ULL * 1024ULL * 1024ULL,
             1024ULL * 1024ULL * 1024ULL, 16ULL * 1024ULL * 1024ULL, true};
     };
     Engine allowed(registry, {}, options);
@@ -75,7 +75,7 @@ void test_memory_admission_gate() {
     assert(accepted.success && calls == 1);
 
     options.memory_probe = [] {
-        return memory::MemorySnapshot{1024ULL * 1024ULL * 1024ULL,
+        return moli::memory::MemorySnapshot{1024ULL * 1024ULL * 1024ULL,
             100ULL * 1024ULL * 1024ULL, 16ULL * 1024ULL * 1024ULL, true};
     };
     Engine denied(registry, {}, options);
@@ -83,7 +83,7 @@ void test_memory_admission_gate() {
     assert(!rejected.success && calls == 1);
     assert(rejected.error.find("Resource admission denied") != std::string::npos);
 
-    options.memory_probe = [] { return memory::MemorySnapshot{}; };
+    options.memory_probe = [] { return moli::memory::MemorySnapshot{}; };
     Engine fail_closed(registry, {}, options);
     const auto unavailable = fail_closed.run(JobRequest{"memory-unknown", "must fail closed", Payload::object()}, plan);
     assert(!unavailable.success && calls == 1);
