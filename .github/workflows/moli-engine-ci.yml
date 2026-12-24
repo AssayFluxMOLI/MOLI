@@ -1,0 +1,52 @@
+name: MOLI Engine and Upstream Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Build and integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --parallel 2
+
+      - name: Run engine tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check patch whitespace
+        run: git diff --check
+
+  upstream-structure:
+    name: Audit all vendored upstream projects
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Run read-only upstream audit
+        run: python3 tools/audit_upstream.py --root upstream --output build-artifacts/upstream-audit.json
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: moli-upstream-audit
+          path: build-artifacts/upstream-audit.json
+          if-no-files-found: error
