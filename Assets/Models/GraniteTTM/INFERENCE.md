@@ -41,13 +41,13 @@ Replace the example service name and paths. The sampler must be able to read the
 
 ## Run
 
-Install `tools/models/requirements-granite-onnx.txt` in the Python environment used for inference, then run:
+Install the lightweight runtime dependencies from `tools/models/requirements-granite-runtime.txt` in the Python environment used for inference, then run:
 
 ```sh
-python tools/models/granite_infer.py --input telemetry-window.json
+python tools/models/granite_infer.py --input telemetry-window.json --output forecast.json --advisory-failure
 ```
 
-The default model and manifest paths are under `Assets/Models/GraniteTTM`; override them with `--model` and `--manifest` when the exported artifact is stored elsewhere.
+The default model and manifest paths are under `Assets/Models/GraniteTTM`; override them with `--model` and `--manifest` when the exported artifact is stored elsewhere. A successful result has `available: true` and a forecast matrix. With `--advisory-failure`, model, manifest, telemetry or runtime failures produce a valid artifact with `available: false`, `forecast: null`, and `reason: forecast_unavailable`; this allows a larger job to continue without relying on the prediction. Failure to launch the Python process or publish the output artifact remains a worker error.
 
 ## Operational rules
 
