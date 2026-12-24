@@ -12,26 +12,10 @@ namespace moli::engine {
 using Payload = nlohmann::json;
 using StepOutputs = std::map<std::string, Payload>;
 
-struct JobRequest {
-    std::string id;
-    std::string goal;
-    Payload inputs{Payload::object()};
-};
-struct Step {
-    std::string id;
-    std::string tool;
-    Payload inputs{Payload::object()};
-    std::size_t max_attempts{1};
-};
+struct JobRequest { std::string id; std::string goal; Payload inputs{Payload::object()}; };
+struct Step { std::string id; std::string tool; Payload inputs{Payload::object()}; std::size_t max_attempts{1}; };
 struct JobPlan { std::vector<Step> steps; };
-
-struct ToolContext {
-    const JobRequest& job;
-    const Step& step;
-    const StepOutputs& prior_outputs;
-    std::stop_token cancellation;
-};
-
+struct ToolContext { const JobRequest& job; const Step& step; const StepOutputs& prior_outputs; std::stop_token cancellation; };
 struct ToolResult {
     bool success{false};
     Payload outputs{Payload::object()};
@@ -39,9 +23,9 @@ struct ToolResult {
     static ToolResult ok(Payload outputs = Payload::object());
     static ToolResult fail(std::string error);
 };
-
 struct ToolDescriptor {
     std::string name;
+    std::string codename;
     std::string description;
     Payload input_schema{Payload::object()};
 };
@@ -50,6 +34,8 @@ class Tool {
 public:
     virtual ~Tool() = default;
     [[nodiscard]] virtual std::string name() const = 0;
+    // Short, stable worker identity used by plans and the UI (e.g. VISION).
+    [[nodiscard]] virtual std::string codename() const { return name(); }
     [[nodiscard]] virtual std::string description() const { return {}; }
     [[nodiscard]] virtual Payload input_schema() const { return Payload::object(); }
     virtual ToolResult execute(const ToolContext& context, const Payload& inputs) = 0;
@@ -58,11 +44,12 @@ public:
 class ToolRegistry {
 public:
     void add(std::shared_ptr<Tool> tool);
-    [[nodiscard]] std::shared_ptr<Tool> find(const std::string& name) const;
-    [[nodiscard]] bool contains(const std::string& name) const;
+    [[nodiscard]] std::shared_ptr<Tool> find(const std::string& name_or_codename) const;
+    [[nodiscard]] bool contains(const std::string& name_or_codename) const;
     [[nodiscard]] std::vector<ToolDescriptor> describe() const;
 private:
     std::map<std::string, std::shared_ptr<Tool>> tools_;
+    std::map<std::string, std::string> codenames_;
 };
 
 class JobPlanner {
@@ -70,7 +57,6 @@ public:
     virtual ~JobPlanner() = default;
     virtual JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools) = 0;
 };
-
 enum class StepStatus { pending, running, succeeded, failed, skipped };
 struct StepReport {
     std::string step_id;
@@ -80,15 +66,8 @@ struct StepReport {
     Payload outputs{Payload::object()};
     std::string error;
 };
-struct EngineEvent {
-    std::string job_id;
-    std::string step_id;
-    StepStatus status{StepStatus::pending};
-    std::size_t attempt{0};
-    std::string message;
-};
+struct EngineEvent { std::string job_id; std::string step_id; StepStatus status{StepStatus::pending}; std::size_t attempt{0}; std::string message; };
 using EventHandler = std::function<void(const EngineEvent&)>;
-
 struct JobResult {
     bool success{false};
     bool cancelled{false};
@@ -101,14 +80,11 @@ struct JobResult {
 class Engine {
 public:
     explicit Engine(const ToolRegistry& tools, EventHandler events = {});
-    [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan,
-                                std::stop_token cancellation = {}) const;
-    [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner,
-                                std::stop_token cancellation = {}) const;
+    [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan, std::stop_token cancellation = {}) const;
+    [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation = {}) const;
 private:
     const ToolRegistry& tools_;
     EventHandler events_;
-    void emit(const JobRequest&, const Step&, StepStatus, std::size_t,
-              const std::string&) const noexcept;
+    void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&) const noexcept;
 };
 } // namespace moli::engine

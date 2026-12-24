@@ -6,28 +6,26 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/upstream/MOLI 12 - NLOHMANN-JSON/single_include")
+set(MOLI_JSON_INCLUDE_DIR "\${CMAKE_CURRENT_SOURCE_DIR}/upstream/MOLI 12 - NLOHMANN-JSON/single_include")
 add_library(moli_engine STATIC src/engine.cpp src/memory_manager.cpp)
 add_library(MOLI::Engine ALIAS moli_engine)
 target_include_directories(moli_engine PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<BUILD_INTERFACE:${MOLI_JSON_INCLUDE_DIR}>
+  $<BUILD_INTERFACE:\${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
+if(EXISTS "\${MOLI_JSON_INCLUDE_DIR}/nlohmann/json.hpp")
+  target_include_directories(moli_engine PUBLIC $<BUILD_INTERFACE:\${MOLI_JSON_INCLUDE_DIR}>)
+else()
+  find_package(nlohmann_json 3.2.0 CONFIG REQUIRED)
+  target_link_libraries(moli_engine PUBLIC nlohmann_json::nlohmann_json)
+endif()
 target_compile_features(moli_engine PUBLIC cxx_std_20)
 
 if(MOLI_BUILD_TESTS)
   enable_testing()
-  add_executable(moli_engine_tests tests/engine_tests.cpp)
-  target_link_libraries(moli_engine_tests PRIVATE MOLI::Engine)
-  add_test(NAME moli_engine_tests COMMAND moli_engine_tests)
-
-  add_executable(moli_toolchain_integration_tests tests/toolchain_integration_tests.cpp)
-  target_link_libraries(moli_toolchain_integration_tests PRIVATE MOLI::Engine)
-  add_test(NAME moli_toolchain_integration_tests COMMAND moli_toolchain_integration_tests)
-
-  add_executable(moli_memory_manager_tests tests/memory_manager_tests.cpp)
-  target_link_libraries(moli_memory_manager_tests PRIVATE MOLI::Engine)
-  add_test(NAME moli_memory_manager_tests COMMAND moli_memory_manager_tests)
+  foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests)
+    add_executable(moli_\${test_target} tests/\${test_target}.cpp)
+    target_link_libraries(moli_\${test_target} PRIVATE MOLI::Engine)
+    add_test(NAME moli_\${test_target} COMMAND moli_\${test_target})
+  endforeach()
 endif()
-
-message(STATUS "MOLI ${PROJECT_VERSION}: central orchestration engine")
+message(STATUS "MOLI \${PROJECT_VERSION}: central orchestration engine")
