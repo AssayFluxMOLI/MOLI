@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <string>
@@ -16,6 +17,70 @@ std::uint64_t saturating_add(std::uint64_t a, std::uint64_t b) noexcept {
 }
 std::uint64_t fraction_of(std::uint64_t value, double fraction) noexcept {
     return static_cast<std::uint64_t>(static_cast<long double>(value) * fraction);
+}
+
+bool read_unsigned_file(const std::filesystem::path& path, std::uint64_t& value) {
+    std::ifstream input(path);
+    std::string token;
+    if (!(input >> token) || token == "max") return false;
+    try {
+        std::size_t consumed = 0;
+        value = std::stoull(token, &consumed);
+        return consumed == token.size();
+    } catch (...) { return false; }
+}
+
+void apply_cgroup_hierarchy(MemorySnapshot& snapshot,
+                            const std::filesystem::path& mount,
+                            const std::filesystem::path& relative,
+                            const char* limit_file, const char* usage_file,
+                            std::uint64_t unlimited_floor) {
+    if (relative.is_absolute()) return;
+    auto directory = (mount / relative).lexically_normal();
+    const auto normalized_mount = mount.lexically_normal();
+    if (!is_within(directory, normalized_mount)) return;
+    for (;;) {
+        std::uint64_t limit = 0, usage = 0;
+        if (read_unsigned_file(directory / limit_file, limit) &&
+            limit < unlimited_floor &&
+            read_unsigned_file(directory / usage_file, usage)) {
+            snapshot.total_bytes = std::min(snapshot.total_bytes, limit);
+            const auto remaining = limit > usage ? limit - usage : 0;
+            snapshot.available_bytes = std::min(snapshot.available_bytes, remaining);
+        }
+        if (directory == normalized_mount) break;
+        const auto parent = directory.parent_path();
+        if (parent == directory || !is_within(parent, normalized_mount)) break;
+        directory = parent;
+    }
+}
+
+void apply_cgroup_memory_limits(MemorySnapshot& snapshot) {
+    namespace fs = std::filesystem;
+    std::ifstream groups("/proc/self/cgroup");
+    std::string line;
+    fs::path v2_relative;
+    fs::path v1_relative;
+    while (std::getline(groups, line)) {
+        const auto first = line.find(':');
+        const auto second = first == std::string::npos ? first : line.find(':', first + 1);
+        if (first == std::string::npos || second == std::string::npos) continue;
+        const auto controllers = line.substr(first + 1, second - first - 1);
+        const auto path = line.substr(second + 1);
+        if (path.empty() || path.front() != '/') continue;
+        if (controllers.empty()) v2_relative = fs::path(path).relative_path();
+        else if (controllers.find("memory") != std::string::npos)
+            v1_relative = fs::path(path).relative_path();
+    }
+    if (!v2_relative.empty()) {
+        apply_cgroup_hierarchy(snapshot, "/sys/fs/cgroup", v2_relative,
+                               "memory.max", "memory.current",
+                               std::numeric_limits<std::uint64_t>::max());
+    } else if (!v1_relative.empty()) {
+        apply_cgroup_hierarchy(snapshot, "/sys/fs/cgroup/memory", v1_relative,
+                               "memory.limit_in_bytes", "memory.usage_in_bytes",
+                               (std::uint64_t{1} << 60));
+    }
 }
 }
 
@@ -189,6 +254,10 @@ MemorySnapshot read_system_memory() noexcept {
             std::getline(status, rest);
         }
         s.valid = true;
+        // Host telemetry alone overstates available memory in containers.
+        // Apply the tightest finite limit/usage pair from the leaf cgroup and
+        // each ancestor so parent quotas are respected as well.
+        apply_cgroup_memory_limits(s);
     }
 #endif
     return s;
