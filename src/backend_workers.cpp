@@ -131,6 +131,23 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
             return engine::ToolResult::fail("input_path and output_path strings are required");
         const auto input = checked_input(inputs["input_path"].get<std::string>(), spec_.input_roots);
         const auto output = checked_output(inputs["output_path"].get<std::string>(), spec_.output_root);
+        // Validate and serialize caller-controlled options before allocating any
+        // filesystem resources. Invalid input must not leave staging directories.
+        std::vector<std::string> option_arguments;
+        if (inputs.contains("options")) {
+            if (!inputs["options"].is_object())
+                return engine::ToolResult::fail("options must be an object");
+            for (auto it = inputs["options"].begin(); it != inputs["options"].end(); ++it) {
+                const auto flag = spec_.option_flags.find(it.key());
+                if (flag == spec_.option_flags.end())
+                    return engine::ToolResult::fail("unsupported option: " + it.key());
+                const auto value = scalar_text(it.value());
+                if (value.size() > 1024)
+                    return engine::ToolResult::fail("option value exceeds 1024 bytes");
+                option_arguments.push_back(flag->second);
+                option_arguments.push_back(value);
+            }
+        }
         // Give each backend invocation a private staging directory. A predictable
         // sibling filename could be replaced with a symlink between inspection and
         // backend launch; mkdtemp creates an exclusive 0700 directory atomically.
@@ -154,20 +171,7 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         request.arguments.push_back(input.string());
         if (!spec_.output_flag.empty()) request.arguments.push_back(spec_.output_flag);
         request.arguments.push_back(staging.string());
-        if (inputs.contains("options")) {
-            if (!inputs["options"].is_object())
-                return engine::ToolResult::fail("options must be an object");
-            for (auto it = inputs["options"].begin(); it != inputs["options"].end(); ++it) {
-                const auto flag = spec_.option_flags.find(it.key());
-                if (flag == spec_.option_flags.end())
-                    return engine::ToolResult::fail("unsupported option: " + it.key());
-                const auto value = scalar_text(it.value());
-                if (value.size() > 1024)
-                    return engine::ToolResult::fail("option value exceeds 1024 bytes");
-                request.arguments.push_back(flag->second);
-                request.arguments.push_back(value);
-            }
-        }
+        request.arguments.insert(request.arguments.end(), option_arguments.begin(), option_arguments.end());
         const auto result = runner_.run(request, context.cancellation);
         if (!result.launched || result.timed_out || result.cancelled || result.exit_code != 0) {
             discard_staging();
