@@ -1,6 +1,12 @@
 name: Granite TTM-R2 ONNX Export
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/granite-ttm-onnx-export.yml"
+      - "tools/models/**"
+      - "Assets/Models/GraniteTTM/model.safetensors"
   workflow_dispatch:
     inputs:
       feature_names:
