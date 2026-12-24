@@ -14,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from granite_contract import parse_feature_names
+from granite_contract import parse_moli_memory_features
 
 import numpy as np
 import onnx
@@ -28,7 +28,6 @@ MODEL_REVISION = "5b53f7d55d58e6af41957533437d6a1c86c59b61"
 EXPECTED_CHECKPOINT_SHA256 = "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710"
 DEFAULT_CHECKPOINT = Path("Assets/Models/GraniteTTM/model.safetensors")
 DEFAULT_OUTPUT = Path("Assets/Models/GraniteTTM/model.onnx")
-MOLI_MEMORY_FEATURES = ["total_bytes", "available_bytes", "process_bytes"]
 OPSET = 17
 
 
@@ -63,14 +62,9 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        features = parse_feature_names(args.feature_names)
+        features = parse_moli_memory_features(args.feature_names)
     except ValueError as error:
         raise SystemExit(str(error)) from error
-    if features != MOLI_MEMORY_FEATURES:
-        raise SystemExit(
-            "MOLI Granite export requires the exact MemorySnapshot feature order: "
-            + ",".join(MOLI_MEMORY_FEATURES)
-        )
 
     checkpoint = args.checkpoint.resolve()
     output = args.output.resolve()
