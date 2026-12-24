@@ -191,10 +191,8 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         const auto output_bytes = std::filesystem::file_size(staging);
         // Same-filesystem hard-link publication fails if another actor created the destination.
         if (::link(staging.c_str(), output.c_str()) != 0) {
-            discard_staging();
             return engine::ToolResult::fail("unable to publish backend output without replacement");
         }
-        discard_staging();
         return engine::ToolResult::ok({
             {"worker", spec_.codename}, {"backend_command", spec_.command_id},
             {"input_path", input.string()}, {"output_path", output.string()},
