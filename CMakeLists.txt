@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
 project(MOLI VERSION 0.1.0 DESCRIPTION "Media Orchestration & Linguistic Intelligence" LANGUAGES CXX)
 
+if(WIN32)
+  message(FATAL_ERROR "MOLI currently requires POSIX process and filesystem APIs; a Windows backend is not available yet.")
+endif()
+
 option(MOLI_BUILD_TESTS "Build MOLI engine tests" ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
