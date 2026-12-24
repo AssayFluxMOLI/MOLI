@@ -3,6 +3,7 @@
 #include <cassert>
 #include <chrono>
 #include <string>
+#include <thread>
 
 using namespace std::chrono_literals;
 
@@ -10,7 +11,9 @@ int main() {
     moli::process::Policy policy;
     policy.executables = {
         {"printf", "/usr/bin/printf"},
-        {"sleep", "/usr/bin/sleep"}
+        {"sleep", "/usr/bin/sleep"},
+        {"cat", "/usr/bin/cat"},
+        {"false", "/usr/bin/false"}
     };
     policy.default_timeout = 2s;
     policy.maximum_timeout = 5s;
@@ -36,6 +39,27 @@ int main() {
     const auto executable_too_large = tiny_runner.run({"printf", {}});
     assert(!executable_too_large.launched);
     assert(executable_too_large.error.find("argument size limit") != std::string::npos);
+
+    // Backend stdin is detached from the caller and receives immediate EOF.
+    const auto no_stdin = runner.run({"cat", {}});
+    assert(no_stdin.launched);
+    assert(no_stdin.exit_code == 0);
+    assert(no_stdin.output.empty());
+
+    const auto nonzero = runner.run({"false", {}});
+    assert(nonzero.launched);
+    assert(nonzero.exit_code == 1);
+    assert(!nonzero.error.empty());
+
+    std::stop_source cancellation;
+    std::thread cancel_request([&] {
+        std::this_thread::sleep_for(50ms);
+        cancellation.request_stop();
+    });
+    const auto cancelled = runner.run({"sleep", {"2"}, 2s}, cancellation.get_token());
+    cancel_request.join();
+    assert(cancelled.launched);
+    assert(cancelled.cancelled);
 
     const auto denied = runner.run({"bash", {"-c", "echo unsafe"}});
     assert(!denied.launched);
