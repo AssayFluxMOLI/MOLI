@@ -4,6 +4,8 @@
 
 MOLI is a native C++20 media orchestration system. Its central engine coordinates specialized tools, carries structured JSON outputs between stages, and stops a workflow safely when a required stage fails.
 
+> **Project status:** MOLI is an actively developed orchestration and media-worker foundation, not yet a production-hardened sandbox or a complete non-linear video editor. Review [SECURITY.md](SECURITY.md) before processing untrusted media or deploying multi-tenant workloads.
+
 ## Central engine
 
 - `include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
@@ -12,14 +14,16 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 
 ### Execution model
 
-1. A caller submits a job and a plan, or supplies a JobPlanner implementation to produce the plan.
-2. The engine validates every step and confirms every requested tool is registered before executing anything.
+1. A caller submits a job and a plan, or supplies a `JobPlanner` implementation to produce the plan.
+2. The engine validates step identity and tool availability before execution and validates step inputs against the registered tool's supported schema subset.
 3. The engine invokes each tool in plan order.
-4. Successful structured outputs are stored by step ID and made available to every later tool through ToolContext::prior_outputs. Original job inputs remain available through ToolContext::job.
-5. Failed steps are retried up to their configured attempt limit. If still unsuccessful, later steps are marked skipped.
+4. Successful structured outputs are stored by step ID and made available to later tools through `ToolContext::prior_outputs`. Original job inputs remain available through `ToolContext::job`.
+5. Failed steps are retried up to the step's configured attempt limit. If still unsuccessful, later steps are skipped.
 6. Cancellation and lifecycle events are exposed to the host application. Observer failures cannot interrupt the pipeline.
 
-The planner interface is replaceable: an AI planner can inspect ToolRegistry::describe() to discover registered tool names, descriptions, and JSON input schemas, then produce a validated plan without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through ToolRegistry. Tool payloads use the vendored nlohmann/json library so adapters can exchange structured media metadata rather than flat strings.
+The planner interface is replaceable: an AI planner can inspect `ToolRegistry::describe()` to discover registered tool names, descriptions, and JSON input schemas, then produce a plan without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through `ToolRegistry`. Tool payloads use nlohmann/json so adapters can exchange structured media metadata rather than flat strings.
+
+**Host integration rule:** Populate the registry before starting jobs and treat it as immutable while any engine is executing. The current registry is not synchronized for concurrent mutation.
 
 ### Build and test
 
@@ -29,17 +33,27 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
-### Resource and security boundaries
+The current CI exercises a Linux Release build, CTest, and an AddressSanitizer/UndefinedBehaviorSanitizer configuration. A green CI run establishes that those jobs passed for the tested commit; it does not establish security under hostile inputs, resource exhaustion, all supported distributions, or production deployment conditions.
 
-- Worker inputs are preflight-checked against the supported JSON Schema subset declared by each tool: types, required fields, properties, array item/count bounds, string length bounds, numeric bounds, enums, and `anyOf`. Worker implementations still perform domain-specific validation; this is not a complete JSON Schema implementation.
-- On Linux, memory admission combines `/proc/meminfo` with finite cgroup v2 or v1 memory limits and usage, including ancestor limits. Unknown telemetry remains fail-closed. Non-Linux memory telemetry is not yet implemented.
-- FFmpeg render outputs are written in a private staging directory on the destination filesystem, validated there, and published with an atomic no-replace link operation. This prevents FFmpeg from following a pre-planted destination symlink or overwriting a concurrently created destination.
-- The process runner allowlists executable paths, avoids shell invocation, bounds arguments/output/time, and terminates the child process group on cancellation or timeout. It does not yet impose per-process CPU, address-space, file-size, or descriptor quotas; deploy untrusted workers inside an OS/container resource boundary.
-- The process and media workers currently depend on POSIX APIs. Linux is the primary supported runtime; Windows needs a dedicated backend before it can be considered supported.
+## Security and resource boundaries
+
+MOLI uses defense-in-depth checks, but its process runner is **not an operating-system sandbox**.
+
+- **Schema preflight:** Worker inputs are checked against the supported JSON Schema subset declared by each tool: types, required fields, properties, array item/count bounds, string length bounds, numeric bounds, enums, and `anyOf`. This is not a complete JSON Schema implementation; worker implementations must continue domain-specific validation.
+- **Memory admission:** On Linux, admission uses `/proc/meminfo` and attempts to account for finite cgroup v1/v2 limits and usage, including ancestor limits. Admission reservations are estimates, not hard process limits. GPU/VRAM is not accounted for. Non-Linux memory telemetry is not implemented and fails closed.
+- **Output publication:** FORGE and WAVE use private staging on the destination filesystem, validate staged artifacts, and publish without replacing an existing destination. This protects the final output name against common pre-planted symlink and overwrite races; it does not make arbitrary input paths race-free.
+- **Process execution:** The runner uses allowlisted executable paths, argument arrays without a shell, a minimal environment, timeout/cancellation handling, and bounded captured stdout/stderr. Captured-output limits do not limit media artifact size or temporary disk usage.
+- **Missing hard quotas:** The runner does not itself impose per-process CPU, address-space/memory, file-size, file-descriptor, or disk quotas. Enforce these outside MOLI with an OS/container boundary before accepting hostile workloads.
+- **Plan and payload limits:** The engine currently does not provide a complete global budget for plan length, total retries, serialized input/output bytes, or aggregate result memory. Callers must impose admission limits until these are implemented in the engine.
+- **Filesystem trust:** Input path validation and later subprocess opening are separate operations. Do not allow untrusted actors to mutate configured input roots. Descriptor-based, race-resistant input opening remains a hardening item.
+- **Descriptor isolation:** Do not assume subprocesses are a complete descriptor sandbox. A stricter inherited-file-descriptor policy remains a hardening item.
+- **Platform:** POSIX APIs are required. Linux is the primary supported runtime. Windows is explicitly rejected by CMake until a dedicated backend exists.
+
+See [SECURITY.md](SECURITY.md) for the threat model, operational requirements, known gaps, and prioritized remediation checklist.
 
 ## Third-party source catalogue
 
-The 25 mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/README.md](third_party/README.md).
+The mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/README.md](third_party/README.md).
 
 | Category | Projects |
 |---|---|
@@ -74,9 +88,10 @@ MOLI does not relicense upstream projects under one common licence. Each project
 - Individual licence materials: corresponding per-project subdirectories under `LICENSES/`.
 - Consolidated upstream licence texts and notices: `LICENSES/UPSTREAM_LICENSES.md`.
 
-Review applicable upstream terms before distributing binaries or modified source.
+Review applicable upstream terms and transitive dependencies before distributing binaries or modified source. The presence of a licence file is not a substitute for a distribution-specific compliance review.
 
 ## Development
 
-- Work directly on `main`.
+- The active development branch is `main`.
 - Preserve upstream source contents and notices when maintaining vendored projects.
+- Keep security limitations and implementation status synchronized with code changes. Do not describe planned controls as implemented controls.
