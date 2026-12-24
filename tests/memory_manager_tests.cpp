@@ -1,6 +1,8 @@
 #include "moli/memory/memory_manager.hpp"
 #include <cassert>
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 using namespace moli::memory;
 
 int main() {
@@ -9,6 +11,14 @@ int main() {
     policy.reserve_fraction = 0.10;
     policy.max_concurrent_jobs = 1;
     MemoryGovernor governor(policy);
+
+    // NaN bypasses ordinary less-than/greater-than range checks.
+    Policy invalid_policy = policy;
+    invalid_policy.reserve_fraction = std::numeric_limits<double>::quiet_NaN();
+    bool rejected_non_finite = false;
+    try { MemoryGovernor invalid(invalid_policy); }
+    catch (const std::invalid_argument&) { rejected_non_finite = true; }
+    assert(rejected_non_finite);
 
     MemorySnapshot healthy{10000, 8000, 1000, true};
     assert(governor.classify(healthy) == Pressure::normal);
@@ -42,6 +52,12 @@ int main() {
     assert(queue.queued() == 0 && queue.running() == 0);
 
     MemoryAdmissionController controller(governor, [&] { return healthy; });
+    assert(controller.acquire("job-a:render", 100).allowed);
+    const auto concurrency_blocked = controller.acquire("job-b:render", 100);
+    assert(!concurrency_blocked.allowed);
+    assert(concurrency_blocked.reason.find("concurrent workload limit") != std::string::npos);
+    assert(controller.release("job-a:render"));
+
     assert(controller.acquire("job-a:render", 4000).allowed);
     assert(controller.reserved_bytes() == 4000);
     const auto blocked = controller.acquire("job-b:render", 4000);
