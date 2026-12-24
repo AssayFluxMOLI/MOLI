@@ -72,6 +72,36 @@ int main() {
     });
     assert(!no_artifact.success); // exit 0 is not accepted without a real output artifact.
 
+    moli::workers::BuiltinWorkerConfig builtin;
+    builtin.ffmpeg.input_roots = {root};
+    builtin.ffmpeg.output_root = root;
+    builtin.timeline.input_roots = {root};
+    builtin.scribe_output_root = root;
+    auto configure = [&](moli::workers::CommandWorkerSpec& backend,
+                         const std::string& codename) {
+        backend.name = "test." + codename;
+        backend.codename = codename;
+        backend.description = "test backend";
+        backend.command_id = "true";
+        backend.input_roots = {root};
+        backend.output_root = root;
+    };
+    configure(builtin.pixel, "PIXEL");
+    configure(builtin.vox, "VOX");
+    configure(builtin.vision, "VISION");
+    configure(builtin.track, "TRACK");
+    configure(builtin.flow, "FLOW");
+    configure(builtin.upscale, "UPSCALE");
+    configure(builtin.chroma, "CHROMA");
+    configure(builtin.denoise, "DENOISE");
+    moli::engine::ToolRegistry registry;
+    moli::workers::register_builtin_workers(registry, runner, builtin);
+    for (const auto* codename : {"ORBIT", "LENS", "WAVE", "FORGE", "PIXEL", "VOX",
+                                 "SCRIBE", "VISION", "TRACK", "FLOW", "UPSCALE",
+                                 "CHROMA", "DENOISE"})
+        assert(registry.contains(codename));
+    assert(registry.describe().size() == 13);
+
     fs::remove_all(root);
     return 0;
 }
