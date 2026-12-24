@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+if(@MOLI_USE_SYSTEM_NLOHMANN_JSON@)
+  find_dependency(nlohmann_json 3.2.0 CONFIG)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/MOLITargets.cmake")
+check_required_components(MOLI)
