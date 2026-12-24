@@ -35,3 +35,18 @@ This directory contains mirrored upstream source trees, grouped by their primary
 - Keep model weights and model assets under `Assets/Models`, not in this source dependency catalogue.
 - Preserve each upstream project's own license and notices. Review transitive licenses before shipping.
 - Do not infer runtime availability from the presence of a mirrored source tree.
+
+## Upstream audit scope
+
+The repository CI structural audit checks that the expected catalogue project directories exist and emits a machine-readable report. A successful result such as 25/25 directories present is a catalogue-integrity check only. It is **not** a source-level security audit, vulnerability scan, provenance verification, build test, ABI compatibility test, or licence-compliance opinion.
+
+Before enabling or shipping an upstream project:
+
+1. Identify the exact upstream repository, pinned revision, and local modifications.
+2. Review its build scripts and transitive dependencies in the intended build environment.
+3. Check current advisories and supported release status for the pinned revision.
+4. Review licence obligations for static/dynamic linking, redistribution, patents, and bundled assets.
+5. Build and test only the components actually enabled by the product configuration.
+6. Record the review date, revision, patches, test evidence, and approval for the release.
+
+Do not interpret the catalogue's 25 project entries as 25 active runtime dependencies.
