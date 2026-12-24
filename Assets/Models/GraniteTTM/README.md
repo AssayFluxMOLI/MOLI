@@ -18,33 +18,24 @@ It is a Safetensors checkpoint, not an ONNX graph. Do not rename the extension. 
 
 The development-time exporter is `tools/models/export_granite_ttm.py`. Its dependencies are pinned in `tools/models/requirements-granite-onnx.txt`.
 
-Run the GitHub Actions workflow:
+Run **Actions → Granite TTM-R2 ONNX Export** on `main`. The workflow now defaults to this exact telemetry feature order:
 
-1. Open **Actions → Granite TTM-R2 ONNX Export**.
-2. Select **Run workflow** on `main`.
-3. Enter the comma-separated telemetry feature names in a fixed order (for example, `memory_used_bytes,cpu_utilization_percent`). Use only features that MOLI will provide in exactly the same order, units and cadence at inference time.
-4. Wait for the export, ONNX checker, ONNX Runtime CPU inference and PyTorch-parity checks to pass.
-5. Download the `granite-ttm-r2-onnx` artifact from the successful run.
-6. Place `model.onnx`, `model.onnx.manifest.json` and `SHA256SUMS` in this directory.
+```text
+memory_total_bytes,memory_available_bytes,process_memory_bytes
+```
 
-The exporter downloads only the pinned upstream `config.json`; it uses the checkpoint already committed in this repository. It rejects a checkpoint whose SHA-256 differs from the expected IBM artifact.
+These correspond to total, available, and process memory in `moli::memory::MemorySnapshot`. The sample cadence and missing-value policy must remain stable. The model predicts each channel independently; it does not learn cross-channel relationships.
 
-## Model interface and limitations
+After the export, download the `granite-ttm-r2-onnx` artifact and place `model.onnx`, `model.onnx.manifest.json` and `SHA256SUMS` in this directory. The exporter downloads only the pinned upstream `config.json`; it uses the checkpoint already committed in this repository and rejects a checkpoint whose SHA-256 differs from the expected IBM artifact.
 
-The pinned checkpoint's original configuration has a 512-step context and 96-step forecast horizon, with one input channel. The workflow explicitly configures the requested channel count and records the feature order in the manifest. Its upstream configuration uses common-channel processing with cross-channel mixing disabled: treat it as shared per-channel forecasting, not as a model that learns dependencies between memory, CPU, queue depth and other metrics. The exported graph has a dynamic batch dimension and fixed context/channel dimensions. Do not assume that arbitrary telemetry features, units or sampling intervals are interchangeable. Establish a stable feature order, units, cadence and missing-value policy before feeding telemetry. The model must be evaluated on representative MOLI device telemetry before operational use; fine-tuning or a different multivariate architecture may be needed for cross-metric relationships.
+## Inference
 
-## Required validation and activation
+The validated CPU inference entry point is `tools/models/granite_infer.py`. It checks the export validation markers, manifest dimensions, exact feature order, finite telemetry values, and ONNX SHA-256 before loading ONNX Runtime. It accepts exactly 512 chronological samples per feature and returns the 96-step forecast as JSON. See `INFERENCE.md` for the input contract and command.
 
-The export is accepted only after:
+The workflow's export checks include ONNX graph validation, ONNX Runtime CPU loading/inference, batch-size 1 and 2, PyTorch numerical parity, and manifest/checksum generation. The inference adapter itself has unit tests for manifest tampering, feature mismatch, malformed windows, and invalid numeric input.
 
-- ONNX graph structural validation.
-- ONNX Runtime CPU loading and inference.
-- Batch-size 1 and 2 inference.
-- Numerical parity against the source PyTorch model.
-- SHA-256 manifest generation.
+## Safety and activation boundary
 
-Before production activation, also validate latency, peak memory and forecast error on Android and desktop/Linux using representative telemetry and golden vectors. The exporter does not establish operational forecasting accuracy.
+Predictions are advisory only. The deterministic C++ controller remains authoritative for memory budgets, admission, worker permissions, queue state, cancellation and recovery. Never use a forecast to increase hard limits or bypass a live memory check. Fall back to deterministic scheduling whenever model loading, inference or validation fails.
 
-Predictions are advisory only. The deterministic C++ controller remains authoritative for memory budgets, admission, worker permissions, queue state, cancellation and recovery. Fall back to deterministic scheduling whenever model loading, inference or validation fails.
-
-The export dependencies are development-time only. **The ONNX artifact is not yet loaded by MOLI's C++ engine:** ONNX Runtime is present as an upstream source mirror, but the Granite inference adapter, native runtime linkage, manifest compatibility checks, and scheduler integration are not yet implemented. Until those pieces are built and validated, this model is an exported/tested asset only, not an active runtime feature.
+The ONNX artifact is not committed and must be produced by the export workflow. The Python inference adapter is a validated integration boundary, **not yet called by the C++ engine's scheduler**. Operational activation still requires exporting the artifact, collecting a stable 512-sample telemetry window, evaluating forecast error/latency/peak memory on target devices, and wiring the advisory result into monitoring without changing deterministic admission.
