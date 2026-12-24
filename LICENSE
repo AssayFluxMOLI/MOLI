@@ -10,7 +10,7 @@ The original upstream licence texts, copyright notices, attribution
 requirements, and third-party notices are preserved in:
 
   LICENSES/UPSTREAM_LICENSES.md
-  LICENSES/MOLI NN - PROJECT NAME/
+  LICENSES/ (individual per-project subdirectories)
 
 Each licence directory corresponds to the matching alphabetically numbered
 directory under upstream/. The applicable upstream licence governs its
