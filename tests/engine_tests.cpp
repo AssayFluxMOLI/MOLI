@@ -26,6 +26,40 @@ private:
     std::string name_;
 };
 
+class SchemaTool final : public Tool {
+public:
+    explicit SchemaTool(int& calls) : calls_(calls) {}
+    std::string name() const override { return "schema"; }
+    Payload input_schema() const override {
+        return Payload{
+            {"type", "object"},
+            {"required", {"caption"}},
+            {"properties", {{"caption", {{"type", "string"}, {"minLength", 2}}}}}
+        };
+    }
+    ToolResult execute(const ToolContext&, const Payload&) override {
+        ++calls_;
+        return ToolResult::ok(Payload{{"ran", true}});
+    }
+private:
+    int& calls_;
+};
+
+void test_worker_input_schema_validation() {
+    ToolRegistry registry;
+    int calls = 0;
+    registry.add(std::make_shared<SchemaTool>(calls));
+    Engine engine(registry);
+    JobPlan invalid{{{"schema-step", "schema", Payload{{"caption", "x"}}, 1}}};
+    const auto rejected = engine.run(JobRequest{"schema-invalid", "validate schema", Payload::object()}, invalid);
+    assert(!rejected.success && calls == 0);
+    assert(rejected.error.find("Input validation failed") != std::string::npos);
+
+    JobPlan valid{{{"schema-step", "schema", Payload{{"caption", "okay"}}, 1}}};
+    const auto accepted = engine.run(JobRequest{"schema-valid", "validate schema", Payload::object()}, valid);
+    assert(accepted.success && calls == 1);
+}
+
 class RetryTool final : public Tool {
 public:
     std::string name() const override { return "retry"; }
@@ -164,6 +198,7 @@ void test_observer_failure_is_isolated() {
 
 int main() {
     test_memory_admission_gate();
+    test_worker_input_schema_validation();
     test_sequential_handoff();
     test_retry();
     test_failure_stops_pipeline();
