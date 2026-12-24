@@ -1,0 +1,62 @@
+#pragma once
+#include <cstddef>
+#include <functional>
+#include <map>
+#include <memory>
+#include <stop_token>
+#include <string>
+#include <vector>
+namespace moli::engine {
+using Payload = std::map<std::string, std::string>;
+using StepOutputs = std::map<std::string, Payload>;
+struct JobRequest { std::string id; std::string goal; Payload inputs; };
+struct Step { std::string id; std::string tool; Payload inputs; std::size_t max_attempts{1}; };
+struct JobPlan { std::vector<Step> steps; };
+struct ToolContext { const JobRequest& job; const Step& step; const StepOutputs& prior_outputs; std::stop_token cancellation; };
+struct ToolResult {
+ bool success{false}; Payload outputs; std::string error;
+ static ToolResult ok(Payload outputs = {});
+ static ToolResult fail(std::string error);
+};
+class Tool {
+public:
+ virtual ~Tool() = default;
+ [[nodiscard]] virtual std::string name() const = 0;
+ virtual ToolResult execute(const ToolContext& context, const Payload& inputs) = 0;
+};
+class ToolRegistry {
+public:
+ void add(std::shared_ptr<Tool> tool);
+ [[nodiscard]] std::shared_ptr<Tool> find(const std::string& name) const;
+ [[nodiscard]] bool contains(const std::string& name) const;
+private: std::map<std::string, std::shared_ptr<Tool>> tools_;
+};
+class JobPlanner {
+public:
+ virtual ~JobPlanner() = default;
+ virtual JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools) = 0;
+};
+enum class StepStatus { pending, running, succeeded, failed, skipped };
+struct StepReport {
+ std::string step_id; std::string tool; StepStatus status{StepStatus::pending};
+ std::size_t attempts{0}; Payload outputs; std::string error;
+};
+struct EngineEvent {
+ std::string job_id; std::string step_id; StepStatus status{StepStatus::pending};
+ std::size_t attempt{0}; std::string message;
+};
+using EventHandler = std::function<void(const EngineEvent&)>;
+struct JobResult {
+ bool success{false}; bool cancelled{false}; std::string job_id; std::string error;
+ StepOutputs outputs; std::vector<StepReport> steps;
+};
+class Engine {
+public:
+ explicit Engine(const ToolRegistry& tools, EventHandler events = {});
+ [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan, std::stop_token cancellation = {}) const;
+ [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation = {}) const;
+private:
+ const ToolRegistry& tools_; EventHandler events_;
+ void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&) const;
+};
+} // namespace moli::engine
