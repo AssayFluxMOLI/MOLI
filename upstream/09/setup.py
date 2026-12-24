@@ -532,17 +532,8 @@ extra = [
     "Qualcomm_LICENSE.pdf",
 ]
 
-# Description
-readme_file = "docs/python/ReadMeOV.rst" if is_openvino else "docs/python/README.rst"
-README = path.join(getcwd(), readme_file)
-if not path.exists(README):
-    this = path.dirname(__file__)
-    README = path.join(this, readme_file)
-
-if not path.exists(README):
-    raise FileNotFoundError("Unable to find 'README.rst'")
-with open(README, encoding="utf-8") as fdesc:
-    long_description = fdesc.read()
+# Short package description; documentation sources are not vendored in this source-only copy.
+long_description = "ONNX Runtime provides cross-platform machine-learning inference and training."
 
 # Include files in onnxruntime/external if --enable_external_custom_op_schemas build.sh command
 # line option is specified.

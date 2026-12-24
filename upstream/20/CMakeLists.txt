@@ -87,7 +87,6 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION
   set(FMT_USE_MODULES ON)
 endif ()
 
-option(FMT_DOC "Generate the doc target." ${FMT_MASTER_PROJECT})
 option(FMT_INSTALL "Generate the install target." ${FMT_MASTER_PROJECT})
 option(FMT_TEST "Generate the test target." ${FMT_MASTER_PROJECT})
 option(FMT_FUZZ "Generate the fuzz target." OFF)
@@ -297,7 +296,7 @@ foreach (
 endforeach ()
 
 # Add the main fmt library.
-add_library(fmt src/format.cc ${FMT_HEADERS} README.md ChangeLog.md)
+add_library(fmt src/format.cc ${FMT_HEADERS})
 setup_target(fmt PUBLIC)
 set_target_properties(fmt PROPERTIES PUBLIC_HEADER "${FMT_HEADERS}")
 
@@ -599,45 +598,7 @@ export(
   NAMESPACE fmt::
   FILE ${PROJECT_BINARY_DIR}/${targets_export_name}.cmake)
 
-function (add_doc_target)
-  find_program(DOXYGEN doxygen PATHS "$ENV{ProgramFiles}/doxygen/bin"
-                                     "$ENV{ProgramFiles\(x86\)}/doxygen/bin")
-  if (NOT DOXYGEN)
-    message(STATUS "Target 'doc' disabled because doxygen not found")
-    return()
-  endif ()
 
-  find_program(MKDOCS mkdocs)
-  if (NOT MKDOCS)
-    message(STATUS "Target 'doc' disabled because mkdocs not found")
-    return()
-  endif ()
-
-  set(sources)
-  foreach (source api.md index.md syntax.md get-started.md fmt.css fmt.js)
-    set(sources ${sources} doc/${source})
-  endforeach ()
-
-  add_custom_target(
-    doc
-    COMMAND
-      ${CMAKE_COMMAND} -E env
-      PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/support/python ${MKDOCS} build -f
-      ${CMAKE_CURRENT_SOURCE_DIR}/support/mkdocs.yml
-      # MkDocs requires the site dir to be outside of the doc dir.
-      --site-dir ${CMAKE_CURRENT_BINARY_DIR}/doc-html --no-directory-urls
-    SOURCES ${sources})
-
-  install(
-    DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/doc-html/
-    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fmt
-    COMPONENT fmt_doc
-    OPTIONAL)
-endfunction ()
-
-if (FMT_DOC)
-  add_doc_target()
-endif ()
 
 if (FMT_TEST)
   enable_testing()
@@ -660,7 +621,6 @@ set(gitignore ${PROJECT_SOURCE_DIR}/.gitignore)
 if (FMT_MASTER_PROJECT AND EXISTS ${gitignore})
   # Get the list of ignored files from .gitignore.
   file(STRINGS ${gitignore} lines)
-  list(REMOVE_ITEM lines /doc/html)
   foreach (line ${lines})
     string(REPLACE "." "[.]" line "${line}")
     string(REPLACE "*" ".*" line "${line}")
@@ -674,6 +634,5 @@ if (FMT_MASTER_PROJECT AND EXISTS ${gitignore})
   set(CPACK_SOURCE_IGNORE_FILES ${ignored_files})
   set(CPACK_SOURCE_PACKAGE_FILE_NAME fmt-${FMT_VERSION})
   set(CPACK_PACKAGE_NAME fmt)
-  set(CPACK_RESOURCE_FILE_README ${PROJECT_SOURCE_DIR}/README.md)
   include(CPack)
 endif ()

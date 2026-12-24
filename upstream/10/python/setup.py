@@ -147,8 +147,7 @@ classifiers = [
     "Topic :: Utilities",
 ]
 name = "@PYPI_PACKAGE_NAME@"
-with open("README.rst") as readme:
-    long_description = readme.read()
+long_description = "Open3D is an open-source library for 3D data processing."
 # open3d-cpu wheel for Linux x86_64; open3d-cuda wheel for Windows (CUDA is
 # dynamically linked on Windows, requiring the nvidia-*-cu12 runtime pip
 # packages, so it is named/distributed separately from the CPU wheel).
@@ -193,7 +192,7 @@ setup_args = dict(
     license_files=["LICENSE.txt"],
     description="@PROJECT_DESCRIPTION@",
     long_description=long_description,
-    long_description_content_type="text/x-rst",
+    long_description_content_type="text/plain",
     obsoletes_dist=["open3d_python"],
     provides_dist=["open3d", "open3d_cpu", "open3d_cuda", "open3d_xpu"],
 )

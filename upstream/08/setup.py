@@ -19,7 +19,6 @@ import glob
 import os
 import platform
 import posixpath
-import re
 import shlex
 import shutil
 import subprocess
@@ -73,12 +72,7 @@ def _parse_requirements(path):
 
 
 def _get_long_description():
-  # Fix the image urls.
-  return re.sub(
-      r'(docs/images/|docs/images/mobile/)([A-Za-z0-9_]*\.(png|gif))',
-      r'https://github.com/google/mediapipe/blob/master/\g<1>\g<2>?raw=true',
-      open(os.path.join(MP_ROOT_PATH, 'README.md'),
-           'rb').read().decode('utf-8'))
+  return 'MediaPipe framework source distribution.'
 
 
 def _check_bazel():

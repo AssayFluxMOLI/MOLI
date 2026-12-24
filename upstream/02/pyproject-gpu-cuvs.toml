@@ -12,7 +12,6 @@ build-backend = "scikit_build_core.build"
 name = "faiss-gpu-cuvs"
 dynamic = ["version"]
 description = "A library for efficient similarity search and clustering of dense vectors (GPU + cuVS/CAGRA support)."
-readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 requires-python = ">=3.11"

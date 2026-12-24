@@ -12,7 +12,6 @@
   "main": "js/flatbuffers.js",
   "module": "mjs/flatbuffers.js",
   "directories": {
-    "doc": "docs",
     "test": "tests"
   },
   "scripts": {

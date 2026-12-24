@@ -113,26 +113,10 @@ CC_ATTRIBUTE_VISIBILITY([default], [
   CC_FLAG_VISIBILITY([CFLAGS="${CFLAGS} -fvisibility=hidden"])
 ])
 
-dnl Check for doxygen
-AC_ARG_ENABLE([doc],
-  AS_HELP_STRING([--disable-doc], [Do not build API documentation]),,
-  [enable_doc=yes]
-)
-
-AS_IF([test "$enable_doc" = "yes"], [
-  AC_CHECK_PROG([HAVE_DOXYGEN], [doxygen], [yes], [no])
-  AC_CHECK_PROG([HAVE_DOT], [dot], [yes], [no])
-],[
-  HAVE_DOXYGEN=no
-])
-
-AM_CONDITIONAL([HAVE_DOXYGEN], [test "$HAVE_DOXYGEN" = "yes"])
-
 AC_CONFIG_FILES([
   Makefile
   rnnoise.pc
   rnnoise-uninstalled.pc
-  doc/Doxyfile
 ])
 AC_CONFIG_HEADERS([config.h])
 AC_OUTPUT
@@ -146,6 +130,5 @@ AC_MSG_NOTICE([
     Hidden visibility ............ ${cc_cv_flag_visibility}
 
     API code examples ............ ${enable_examples}
-    API documentation ............ ${enable_doc}
 ------------------------------------------------------------------------
 ])

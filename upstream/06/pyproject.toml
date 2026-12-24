@@ -27,7 +27,7 @@ classifiers = [
     "Topic :: System :: Benchmark",
 ]
 
-dynamic = ["dependencies", "readme", "version"]
+dynamic = ["dependencies", "version"]
 
 [dependency-groups]
 dev = ["pre-commit>=3.3.3"]
@@ -46,7 +46,6 @@ zip-safe = false
 where = ["bindings/python"]
 
 [tool.setuptools.dynamic]
-readme = { file = "README.md", content-type = "text/markdown" }
 version = { attr = "google_benchmark.__version__" }
 
 [tool.mypy]

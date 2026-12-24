@@ -29,11 +29,6 @@ list(APPEND CMAKE_MODULE_PATH "${CLI11_SOURCE_DIR}/cmake")
 if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
   message(STATUS "CMake ${CMAKE_VERSION}")
 
-  find_package(Doxygen)
-
-  if(NOT Doxygen_FOUND)
-    message(STATUS "Doxygen not found, building docs has been disabled")
-  endif()
 
   include(CTest)
 else()
@@ -51,16 +46,6 @@ list(APPEND force-libcxx "CMAKE_CXX_COMPILER_ID STREQUAL \"Clang\"")
 list(APPEND force-libcxx "CMAKE_SYSTEM_NAME STREQUAL \"Linux\"")
 list(APPEND force-libcxx "CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME")
 
-list(APPEND build-docs "CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME")
-list(APPEND build-docs "Doxygen_FOUND")
-
-# Necessary to support paths with spaces, see #457
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/docs")
-  set(docs_EXIST TRUE)
-else()
-  set(docs_EXIST FALSE)
-endif()
-list(APPEND build-docs "docs_EXIST")
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples")
   set(examples_EXIST TRUE)
@@ -76,7 +61,6 @@ option(CLI11_MODULES "Build CLI11 as a C++ module (requires C++20)" OFF)
 cmake_dependent_option(CLI11_SANITIZERS "Download the sanitizers CMake config" OFF
                        "NOT CMAKE_VERSION VERSION_LESS 3.15" OFF)
 
-cmake_dependent_option(CLI11_BUILD_DOCS "Build CLI11 documentation" ON "${build-docs}" OFF)
 
 cmake_dependent_option(CLI11_BUILD_TESTS "Build CLI11 tests" ON
                        "BUILD_TESTING;CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME" OFF)
@@ -236,14 +220,6 @@ if(CLI11_BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()
 
-if(CLI11_BUILD_DOCS)
-  add_subdirectory(docs)
-endif()
-
-# From a build system, this might not be included.
-if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/book")
-  add_subdirectory(book)
-endif()
 
 # Packaging support
 if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
@@ -254,7 +230,6 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
   set(CPACK_PACKAGE_VERSION_PATCH ${PROJECT_VERSION_PATCH}) # Automatic in CMake 3.12+
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Command line parser with simple and intuitive interface")
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
-  set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
   set(CPACK_PACKAGE_DESCRIPTION_FILE
       "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CLI11.CPack.Description.txt")
   set(CPACK_SOURCE_GENERATOR "TGZ;ZIP")

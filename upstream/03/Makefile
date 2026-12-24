@@ -10,7 +10,6 @@ vpath %.S    $(SRC_PATH)
 vpath %.asm  $(SRC_PATH)
 vpath %.rc   $(SRC_PATH)
 vpath %.v    $(SRC_PATH)
-vpath %.texi $(SRC_PATH)
 vpath %.glsl $(SRC_PATH)
 vpath %.spv  $(SRC_PATH)
 vpath %.cu   $(SRC_PATH)
@@ -19,7 +18,7 @@ vpath %.metal $(SRC_PATH)
 vpath %/fate_config.sh.template $(SRC_PATH)
 
 TESTTOOLS   = audiogen videogen rotozoom tiny_psnr tiny_ssim base64 audiomatch amrgen apnggen
-HOSTPROGS  := $(TESTTOOLS:%=tests/%) doc/print_options
+HOSTPROGS  := $(TESTTOOLS:%=tests/%)
 
 ALLFFLIBS =            \
     avcodec            \
@@ -145,7 +144,6 @@ endef
 $(foreach D,$(FFLIBS),$(eval $(call DOSUBDIR,lib$(D))))
 
 include $(SRC_PATH)/fftools/Makefile
-include $(SRC_PATH)/doc/Makefile
 include $(SRC_PATH)/doc/examples/Makefile
 
 $(ALLFFLIBS:%=lib%/version.o): libavutil/ffversion.h

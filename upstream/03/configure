@@ -4479,7 +4479,7 @@ enable version_tracking
 enable asm
 enable checkasm
 enable debug
-enable doc
+disable doc
 enable faan faandct faanidct
 enable iamf
 enable large_tests

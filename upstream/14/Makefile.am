@@ -2,7 +2,6 @@ ACLOCAL_AMFLAGS = -I m4
 
 AM_CFLAGS = -I$(top_srcdir)/include -I$(top_srcdir)/src $(DEPS_CFLAGS)
 
-dist_doc_DATA = COPYING AUTHORS README
 
 include_HEADERS = include/rnnoise.h
 
@@ -78,50 +77,10 @@ debug:
 
 EXTRA_DIST = \
  rnnoise.pc.in \
- rnnoise-uninstalled.pc.in \
- doc/Doxyfile.in \
- doc/Makefile
-
-# Targets to build and install just the library without the docs
-librnnoise install-librnnoise: NO_DOXYGEN = 1
+ rnnoise-uninstalled.pc.in
 
 rnnoise: all
 install-rnnoise: install
-
-# Or just the docs
-docs: doc/doxygen-build.stamp
-
-install-docs:
-	@if [ -z "$(NO_DOXYGEN)" ]; then \
-	  ( cd doc && \
-	    echo "Installing documentation in $(DESTDIR)$(docdir)"; \
-	    $(INSTALL) -d $(DESTDIR)$(docdir)/html/search; \
-	    for f in `find html -type f \! -name "installdox"` ; do \
-	      $(INSTALL_DATA) $$f $(DESTDIR)$(docdir)/$$f;     \
-	    done ) \
-	fi
-
-doc/doxygen-build.stamp: doc/Doxyfile \
-                         $(top_srcdir)/include/*.h
-	@[ -n "$(NO_DOXYGEN)" ] || ( cd doc && doxygen && touch $(@F) )
-
-
-if HAVE_DOXYGEN
-
-# Or everything (by default)
-all-local: docs
-
-install-data-local: install-docs
-
-clean-local:
-	$(RM) -r doc/html
-	$(RM) -r doc/latex
-	$(RM) doc/doxygen-build.stamp
-
-uninstall-local:
-	$(RM) -r $(DESTDIR)$(docdir)/html
-
-endif
 
 # We check this every time make is run, with configure.ac being touched to
 # trigger an update of the build system files if update_version changes the
@@ -159,7 +118,7 @@ dist-hook:
 	echo 'PACKAGE_VERSION="$(PACKAGE_VERSION)"' > $(top_distdir)/package_version
 
 
-.PHONY: rnnoise install-rnnoise docs install-docs
+.PHONY: rnnoise install-rnnoise
 
 if RNN_ENABLE_X86_RTCD
 SSE4_1_OBJ = $(RNNOISE_SOURCES_SSE4_1:.c=.lo)

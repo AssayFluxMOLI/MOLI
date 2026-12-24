@@ -687,8 +687,6 @@ if(NOT OPEN3D_USE_INSTALLED_LIBRARY)
     # Examples
     add_subdirectory(examples)
 
-    # Documentation
-    add_subdirectory(docs)
 
     # Install CMake configuration files
     install(EXPORT ${PROJECT_NAME}Targets NAMESPACE ${PROJECT_NAME}:: DESTINATION ${Open3D_INSTALL_CMAKE_DIR})
