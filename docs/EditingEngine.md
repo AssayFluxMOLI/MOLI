@@ -1,13 +1,12 @@
 # MOLI Editing Engine
 
-MOLI's editing engine is a C++20 orchestration layer. It coordinates registered workers;
-each worker is a `Tool` implementation with a stable codename.
+MOLI's editing engine is a C++20 orchestration layer. It coordinates registered workers; each worker is a `Tool` implementation with a stable codename.
+
+> **Implementation status:** This is an orchestration and media-worker foundation. It is not yet a complete non-linear editor, and the process runner is not a security sandbox. See the repository-level [security and deployment notes](../SECURITY.md).
 
 ## Worker addressing
 
-A job plan may address a worker by its implementation name or codename. Codenames are
-unique, stable identifiers intended for planner output, logs, UI controls and automation.
-The canonical catalog is in `include/moli/engine/workers.hpp`.
+A job plan may address a worker by its implementation name or codename. Codenames are unique, stable identifiers intended for planner output, logs, UI controls and automation. The canonical catalog is in `include/moli/engine/workers.hpp`.
 
 | Codename | Responsibility | Intended backend |
 |---|---|---|
@@ -26,55 +25,44 @@ The canonical catalog is in `include/moli/engine/workers.hpp`.
 | DENOISE | Audio and image denoising | RNNoise / OpenCV |
 | FORGE | MP4 trim/render and export validation | FFmpeg |
 
-The registry rejects duplicate implementation names and codenames. A catalog entry is not
-itself an installed worker; only concrete plugins registered in `ToolRegistry` can run.
+The registry rejects duplicate implementation names and codenames. A catalog entry is not itself an installed worker; only concrete plugins registered in `ToolRegistry` can run. Register tools before execution and do not mutate the registry concurrently with engine runs: the current registry has no internal synchronization.
 
-## Implemented execution components
+## Execution components
 
-- **Engine:** validates plans before execution, dispatches workers by name/codename,
-  propagates cancellation, retries bounded failures, emits events and passes both all
-  prior outputs and the immediately preceding step output in execution order.
-- **Memory admission:** each worker attempt obtains a RAM permit before execution.
-  A shared `MemoryAdmissionController` tracks active reservations across Engine instances
-  when the same controller is supplied through `EngineOptions`. Missing telemetry fails
-  closed. Default estimates are 64 MiB; LENS requests 128 MiB and FORGE requests 512 MiB.
-- **Process runner:** uses absolute executable paths from a command-ID allowlist and
-  `posix_spawn` argument arrays; it does not invoke a shell. It applies a fixed minimal
-  environment, execution timeout, cancellation, and bounded combined stdout/stderr capture.
-- **ORBIT:** probes and validates an ordered list of source video clips and an optional
-  sequential audio lane (up to 32 clips). It verifies source ranges, rejects overlapping
-  audio clips on the same lane, inserts explicit OTIO gaps for audio placement, and emits
-  an OpenTimelineIO-compatible `Timeline.1` document with video and audio tracks.
-- **WAVE:** trims, gain-adjusts, delays and mixes up to 32 audio sources into a validated
-  AAC/M4A artifact. The resulting audio can be passed into FORGE as a separate job step.
-- **LENS:** runs FFprobe against an input file under configured input roots and returns
-  parsed stream/container metadata.
-- **FORGE:** accepts either a bounded single-source trim or an ordered clip list (including
-  ORBIT's previous-step output), writes a private temporary concat manifest, renders MP4
-  with fixed encoding options into a configured output root, then probes the output and
-  checks that it is a non-empty video artifact. Existing output files are not overwritten.
+- **Engine:** validates plan step identity and tool availability before execution, validates worker inputs against the supported schema subset, dispatches workers by name/codename, propagates cancellation, retries failed steps up to each step's configured attempt limit, emits events and passes prior outputs to subsequent steps.
+- **Memory admission:** each worker attempt obtains a RAM permit before execution. A shared `MemoryAdmissionController` tracks active reservations across Engine instances when the same controller is supplied through `EngineOptions`. Missing/invalid telemetry fails closed. Default estimates are 64 MiB; LENS requests 128 MiB and FORGE requests 512 MiB. These are estimates, not hard per-process memory limits; GPU/VRAM is not accounted for.
+- **Process runner:** uses absolute executable paths from a command-ID allowlist and `posix_spawn` argument arrays; it does not invoke a shell. It applies a fixed minimal environment, execution timeout, cancellation, and bounded combined stdout/stderr capture. Captured output limits do not cap media file size, temporary disk use, CPU, memory, or descriptor count.
+- **ORBIT:** probes and validates an ordered list of source video clips and an optional sequential audio lane (up to 32 clips). It verifies source ranges, rejects overlapping audio clips on the same lane, inserts explicit OTIO gaps for audio placement, and emits an OpenTimelineIO-compatible `Timeline.1` document with video and audio tracks.
+- **WAVE:** trims, gain-adjusts, delays and mixes up to 32 audio sources into a validated AAC/M4A artifact. The resulting audio can be passed into FORGE as a separate job step.
+- **LENS:** runs FFprobe against an input file under configured input roots and returns parsed stream/container metadata.
+- **FORGE:** accepts either a bounded single-source trim or an ordered clip list (including ORBIT's previous-step output), writes a private temporary concat manifest, renders MP4 with fixed encoding options into a configured output root, then probes the output and checks that it is a non-empty video artifact. Existing output files are not overwritten.
 
-## Important limitations
+## Validation and resource budgets
 
-The process runner is not an OS security sandbox. It does not yet provide seccomp,
-namespace isolation, filesystem syscall confinement, CPU/memory cgroups, or a hardened
-untrusted-code execution environment. Media parsing still invokes native third-party
-binaries and should be isolated further before processing hostile files in a high-assurance
-environment.
+The engine supports a deliberately limited JSON Schema subset for tool input preflight: type checks, required properties, object properties, array item/count constraints, string length constraints, numeric bounds, enums, and `anyOf`. It is not a full JSON Schema validator. Unsupported schema keywords must not be relied upon for enforcement; workers need their own semantic and domain-specific validation.
 
-Memory permits are estimates based on host RAM telemetry. They do not measure GPU/VRAM,
-do not enforce hard per-process memory limits, and do not dynamically resize reservations
-during a render. Applications running multiple Engine instances should share one
-`MemoryAdmissionController` through `EngineOptions` to avoid independent admission
-budgets. Device-specific profiling and stress tests remain necessary.
+The engine does not yet enforce a complete job-wide budget for maximum plan steps, aggregate retries, serialized job/step input bytes, per-step output bytes, aggregate output bytes, or total job duration. Applications accepting externally generated plans must validate these limits before calling `Engine::run`. A large output can also increase memory use because prior step outputs are retained for downstream hand-off and the final result.
 
-ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT
-emits one sequential video track and can describe one sequential audio lane with explicit
-gaps in its OTIO-compatible document. FORGE does not yet render ORBIT's audio lane directly;
-audio must still be mixed through WAVE and supplied as a separate artifact. Transitions,
-overlapping video layers, multiple independently editable audio lanes, effects, keyframes,
-project persistence and native OTIO library round-tripping are not yet implemented. WAVE
-currently creates a separate mixed audio artifact; it is not a full timeline-native audio editor. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge
-cases and broader media compatibility still need fixture coverage. PIXEL, VOX, SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain
-catalogued roles awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and
-editor UI integration remain pending. This is not yet a production-ready full video editor engine.
+Memory admission is based on estimates and available telemetry. It is a scheduling/admission mechanism, not a containment mechanism. In particular, a worker can exceed its estimate. Multiple Engine instances should share one `MemoryAdmissionController` through `EngineOptions` to avoid independent admission budgets, but even a shared controller does not impose OS-level limits.
+
+## Filesystem and subprocess trust
+
+- FORGE and WAVE render into private staging directories on the destination filesystem, validate staged outputs, and publish without replacing an existing destination.
+- Input path validation and the later FFmpeg/FFprobe open are separate pathname operations. If an untrusted actor can modify an input root, a replacement between validation and use may be possible. Keep input roots non-writable by untrusted users; descriptor-based race-resistant input opening remains future hardening.
+- The process runner's bounded stdout/stderr capture is not a disk quota. It does not provide CPU, address-space, file-size, file-descriptor, or temporary-storage quotas.
+- A strict close-all-except-allowlisted file-descriptor policy and bounded handling of descendants that retain output pipes remain hardening items. Do not treat process execution as a descriptor or filesystem sandbox.
+- For hostile media, run MOLI in a dedicated low-privilege service/container with externally enforced CPU, memory, process-count, file-size, descriptor, and disk limits. Restrict filesystem mounts and network access independently of MOLI.
+
+## Platform and packaging status
+
+The current implementation depends on POSIX process and filesystem APIs. Linux is the primary supported runtime; CMake deliberately rejects Windows because a Windows process/filesystem backend is not implemented. Non-Linux memory telemetry is not implemented.
+
+The current top-level CMake configuration builds the static engine and tests but does not yet provide a complete install/export package for downstream CMake consumers. Consumers should integrate from source until install targets, exported targets, and package dependency configuration are added and tested.
+
+## Editing features and limitations
+
+ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow are concrete media workers today. ORBIT emits one sequential video track and can describe one sequential audio lane with explicit gaps in its OTIO-compatible document. FORGE does not yet render ORBIT's audio lane directly; audio must still be mixed through WAVE and supplied as a separate artifact.
+
+Transitions, overlapping video layers, multiple independently editable audio lanes, effects, keyframes, project persistence and native OTIO library round-tripping are not yet implemented. WAVE currently creates a separate mixed audio artifact; it is not a full timeline-native audio editor. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge cases and broader media compatibility still need fixture coverage.
+
+PIXEL, VOX, SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain catalogued roles awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and editor UI integration remain pending. This is not yet a production-ready full video editor engine.
