@@ -52,6 +52,12 @@ int main() {
     assert(queue.queued() == 0 && queue.running() == 0);
 
     MemoryAdmissionController controller(governor, [&] { return healthy; });
+    assert(controller.acquire("job-a:render", 100).allowed);
+    const auto concurrency_blocked = controller.acquire("job-b:render", 100);
+    assert(!concurrency_blocked.allowed);
+    assert(concurrency_blocked.reason.find("concurrent workload limit") != std::string::npos);
+    assert(controller.release("job-a:render"));
+
     assert(controller.acquire("job-a:render", 4000).allowed);
     assert(controller.reserved_bytes() == 4000);
     const auto blocked = controller.acquire("job-b:render", 4000);
