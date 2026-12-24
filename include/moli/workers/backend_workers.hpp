@@ -28,6 +28,8 @@ struct CommandWorkerSpec {
     std::filesystem::path output_root;
     std::chrono::milliseconds timeout{std::chrono::minutes(10)};
     std::uint64_t estimated_memory_bytes{256ULL * 1024ULL * 1024ULL};
+    std::uint64_t maximum_input_bytes{8ULL * 1024ULL * 1024ULL * 1024ULL};
+    std::uint64_t maximum_output_bytes{2ULL * 1024ULL * 1024ULL * 1024ULL};
 };
 
 class CommandWorker final : public engine::Tool {
