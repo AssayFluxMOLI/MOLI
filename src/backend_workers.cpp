@@ -1,12 +1,17 @@
 #include "moli/workers/backend_workers.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
+#include <unistd.h>
 
 namespace moli::workers {
 namespace {
@@ -226,29 +231,34 @@ engine::ToolResult ScribeWorker::execute(const engine::ToolContext& context,
             body << (i + 1) << '\n' << timestamp_srt(start) << " --> " << timestamp_srt(end)
                  << '\n' << text << "\n\n";
         }
-        const auto temp = output_root_ / (filename + ".tmp");
-        {
-            std::ofstream stream(temp, std::ios::binary | std::ios::out | std::ios::trunc);
-            if (!stream) return engine::ToolResult::fail("unable to create subtitle staging file");
-            const auto content = body.str();
-            stream.write(content.data(), static_cast<std::streamsize>(content.size()));
-            stream.flush();
-            if (!stream) {
-                stream.close();
-                std::filesystem::remove(temp);
+        static std::atomic<std::uint64_t> temp_sequence{0};
+        const auto temp = output_root_ /
+            (filename + "." + std::to_string(::getpid()) + "." +
+             std::to_string(temp_sequence.fetch_add(1)) + ".tmp");
+        const int fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+        if (fd < 0) return engine::ToolResult::fail("unable to create exclusive subtitle staging file");
+        const auto content = body.str();
+        std::size_t written = 0;
+        while (written < content.size()) {
+            const auto count = ::write(fd, content.data() + written, content.size() - written);
+            if (count < 0 && errno == EINTR) continue;
+            if (count <= 0) {
+                ::close(fd);
+                ::unlink(temp.c_str());
                 return engine::ToolResult::fail("failed writing subtitle staging file");
             }
+            written += static_cast<std::size_t>(count);
         }
-        if (std::filesystem::exists(output)) {
-            std::filesystem::remove(temp);
-            return engine::ToolResult::fail("subtitle output appeared during generation");
+        if (::fsync(fd) != 0 || ::close(fd) != 0) {
+            ::unlink(temp.c_str());
+            return engine::ToolResult::fail("failed to flush subtitle staging file");
         }
-        std::error_code ec;
-        std::filesystem::rename(temp, output, ec);
-        if (ec) {
-            std::filesystem::remove(temp);
-            return engine::ToolResult::fail("unable to publish subtitle file: " + ec.message());
+        // link() publishes atomically without replacing an existing destination.
+        if (::link(temp.c_str(), output.c_str()) != 0) {
+            ::unlink(temp.c_str());
+            return engine::ToolResult::fail("unable to publish subtitle file without replacement");
         }
+        ::unlink(temp.c_str());
         return engine::ToolResult::ok({{"worker", "SCRIBE"}, {"output_path", output.string()},
                                        {"segment_count", segments.size()},
                                        {"output_bytes", std::filesystem::file_size(output)}});
