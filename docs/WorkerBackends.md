@@ -65,7 +65,8 @@ granite.command_id = "granite-python";
 granite.fixed_arguments = {
     "/opt/moli/tools/models/granite_infer.py",
     "--model", "/opt/moli/Assets/Models/GraniteTTM/model.onnx",
-    "--manifest", "/opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json"
+    "--manifest", "/opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json",
+    "--advisory-failure"
 };
 granite.input_flag = "--input";
 granite.output_flag = "--output";
