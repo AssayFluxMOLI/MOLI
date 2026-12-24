@@ -1,7 +1,8 @@
 #include "moli/memory/memory_manager.hpp"
 #include <cassert>
-#include <cmath>
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 using namespace moli::memory;
 
 int main() {
