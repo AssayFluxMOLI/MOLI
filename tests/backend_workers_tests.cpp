@@ -64,8 +64,6 @@ int main() {
     spec.command_id = "true";
     spec.input_roots = {root};
     spec.output_root = root;
-    spec.input_flag.clear();
-    spec.output_flag.clear();
     moli::workers::CommandWorker worker(runner, spec);
     const auto no_artifact = worker.execute(context, {
         {"input_path", input.string()}, {"output_path", (root / "not-created.bin").string()}
