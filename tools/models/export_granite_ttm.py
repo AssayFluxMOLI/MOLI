@@ -65,7 +65,7 @@ def main() -> int:
 
     checkpoint = args.checkpoint.resolve()
     output = args.output.resolve()
-    manifest = (args.manifest or output.with_suffix(".manifest.json")).resolve()
+    manifest = (args.manifest or output.with_name(output.name + ".manifest.json")).resolve()
     if not checkpoint.is_file():
         raise SystemExit(f"Checkpoint not found: {checkpoint}")
 
