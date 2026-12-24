@@ -90,6 +90,11 @@ Admission MemoryAdmissionController::acquire(const std::string& id, std::uint64_
         denied.reason = "Duplicate active memory reservation: " + id;
         return denied;
     }
+    if (reservations_.size() >= governor_.concurrency_limit(snapshot)) {
+        denied.pressure = governor_.classify(snapshot);
+        denied.reason = "Configured concurrent workload limit has been reached";
+        return denied;
+    }
     auto admission = governor_.assess(snapshot, requested, reserved_bytes_);
     if (!admission.allowed) return admission;
     reservations_.emplace(id, requested);
