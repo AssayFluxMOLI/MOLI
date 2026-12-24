@@ -89,9 +89,8 @@ std::string timestamp_srt(double seconds) {
 
 CommandWorker::CommandWorker(process::Runner runner, CommandWorkerSpec spec)
     : runner_(std::move(runner)), spec_(std::move(spec)) {
-    if (spec_.name.empty() || spec_.codename.empty() || spec_.command_id.empty() ||
-        spec_.input_flag.empty() || spec_.output_flag.empty())
-        throw std::invalid_argument("command worker name, codename, command_id, input_flag and output_flag are required");
+    if (spec_.name.empty() || spec_.codename.empty() || spec_.command_id.empty())
+        throw std::invalid_argument("command worker name, codename and command_id are required");
     if (spec_.input_roots.empty() || spec_.output_root.empty())
         throw std::invalid_argument("command worker input_roots and output_root are required");
     if (spec_.timeout.count() <= 0 || spec_.estimated_memory_bytes == 0)
@@ -146,14 +145,10 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         request.executable_id = spec_.command_id;
         request.timeout = spec_.timeout;
         request.arguments = spec_.fixed_arguments;
-        if (!spec_.input_flag.empty()) {
-            request.arguments.push_back(spec_.input_flag);
-            request.arguments.push_back(input.string());
-        }
-        if (!spec_.output_flag.empty()) {
-            request.arguments.push_back(spec_.output_flag);
-            request.arguments.push_back(staging.string());
-        }
+        if (!spec_.input_flag.empty()) request.arguments.push_back(spec_.input_flag);
+        request.arguments.push_back(input.string());
+        if (!spec_.output_flag.empty()) request.arguments.push_back(spec_.output_flag);
+        request.arguments.push_back(staging.string());
         if (inputs.contains("options")) {
             if (!inputs["options"].is_object())
                 return engine::ToolResult::fail("options must be an object");
