@@ -7,7 +7,7 @@ on:
       - "include/moli/**"
       - "src/**"
       - "tests/**"
-      - "upstream/MOLI 12 - NLOHMANN-JSON/single_include/**"
+      - "third_party/Core/Serialization/nlohmann-json/single_include/**"
       - ".github/workflows/engine-ci.yml"
   workflow_dispatch:
 permissions:
