@@ -25,6 +25,10 @@ The planner interface is replaceable: an AI planner can inspect `ToolRegistry::d
 
 The optional central bootstrap in `include/moli/workers/backend_workers.hpp` registers 13 media tools: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE. Eight roles use explicitly configured command adapters; their upstream executables and model files are deployment dependencies, not bundled binaries. Each adapter also has configurable input and output artifact size ceilings (defaults: 8 GiB input and 2 GiB output); the output check occurs before publication and does not prevent temporary-disk exhaustion. SCRIBE has a native timestamped-transcript-to-SRT implementation. SAGE is provided separately as a llama.cpp-backed `JobPlanner` and is not a media `Tool`. See [WorkerBackends.md](docs/WorkerBackends.md) for configuration, backend requirements, and security boundaries.
 
+### Granite TTM-R2 telemetry model
+
+The repository includes a pinned IBM Granite TTM-R2 checkpoint and a manual GitHub Actions workflow that exports an ONNX artifact, checks graph validity, runs CPU inference, and compares ONNX output with PyTorch. Its feature contract accepts up to 64 stable channel identifiers. This is currently an **export and validation pipeline only**: MOLI does not yet load the ONNX graph in its C++ runtime or use forecasts in scheduling. Any future integration must keep forecasts advisory and retain deterministic admission limits as the authority.
+
 **Host integration rule:** Populate the registry before starting jobs and treat it as immutable while any engine is executing. The current registry is not synchronized for concurrent mutation.
 
 ### Build and test
