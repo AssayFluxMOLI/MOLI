@@ -2,6 +2,12 @@
 
 MOLI's process runner provides allowlisted absolute executables, no shell, a minimal environment, cancellation, timeout, and bounded captured stdout/stderr. Those controls do not impose hard CPU, RAM, swap, process-count, file-descriptor, or persistent-disk quotas. Apply host-level isolation to the MOLI service so limits are inherited by every worker child process.
 
+## GitHub Actions runner selection
+
+The CI workflows use the repository variable `MOLI_RUNNER` when it is set and otherwise fall back to `ubuntu-latest`. If GitHub-hosted jobs continue to fail before runner assignment, register a dedicated Linux x64 self-hosted runner in the repository and set **Settings → Secrets and variables → Actions → Variables → New repository variable** to `MOLI_RUNNER=self-hosted`. The runner must have CMake, a C++20 compiler, FFmpeg, Python 3.11, network access for dependency installation, and enough disk for the PyTorch/ONNX export toolchain.
+
+Use an isolated, preferably ephemeral runner dedicated to this repository. Do not run untrusted pull-request code on a persistent host with production credentials or broad filesystem access. A repository variable only selects a runner; it does not provision or register one. The hosted-runner failures observed in this project have `runner_id=0`, no steps and no logs, so code changes cannot repair that account/repository runner availability issue.
+
 ## systemd deployment
 
 The file deploy/systemd/moli-worker-hardening.conf is a starting-point drop-in. Install it under the actual worker unit's .service.d directory, then run systemctl daemon-reload and restart the service. Adjust CPU and memory values to the host and model footprint; do not use the sample 4 GiB memory limit blindly.
