@@ -70,7 +70,6 @@ ORBIT, LENS, WAVE and the bounded MP4 FORGE workflow are concrete media workers 
 currently emits one sequential video track: transitions, overlapping layers, timeline-native audio tracks,
 effects, keyframes, project persistence and native OTIO library round-tripping are not yet
 implemented. WAVE currently creates a separate mixed audio artifact; it is not a timeline-native audio editor. FORGE supports ordered clip concatenation and re-encoding; mixed-format edge
-cases and broader media compatibility still need fixture coverage. PIXEL, WAVE, VOX,
-SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain catalogued roles
-awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and
+cases and broader media compatibility still need fixture coverage. PIXEL, VOX, SCRIBE, SAGE, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE remain
+catalogued roles awaiting their own adapters. GPU acceleration, artifact checksums, crash recovery and
 editor UI integration remain pending. This is not yet a production-ready full video editor engine.
