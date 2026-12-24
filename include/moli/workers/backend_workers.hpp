@@ -2,6 +2,8 @@
 
 #include "moli/engine/engine.hpp"
 #include "moli/process/process_runner.hpp"
+#include "moli/media/ffmpeg_workers.hpp"
+#include "moli/media/orbit_worker.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -71,6 +73,8 @@ private:
 };
 
 struct BuiltinWorkerConfig {
+    media::FfmpegConfig ffmpeg;
+    media::TimelineConfig timeline;
     CommandWorkerSpec pixel;
     CommandWorkerSpec vox;
     CommandWorkerSpec vision;
@@ -82,8 +86,8 @@ struct BuiltinWorkerConfig {
     std::filesystem::path scribe_output_root;
 };
 
-// Registers the eight configured command-backed workers and the native SCRIBE worker.
-// SAGE is a JobPlanner (LlamaPlanner), not a media Tool, and is constructed separately.
+// Registers ORBIT, LENS, WAVE, FORGE, the eight configured command-backed workers,
+// and the native SCRIBE worker. SAGE is a JobPlanner, not a media Tool, and is separate.
 void register_builtin_workers(engine::ToolRegistry& registry,
                               const process::Runner& runner,
                               const BuiltinWorkerConfig& config);
