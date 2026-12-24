@@ -1,0 +1,23 @@
+MOLI — Media Orchestration & Linguistic Intelligence
+Copyright (c) AssayFlux.
+
+UPSTREAM LICENCE COLLECTION NOTICE
+
+This repository contains 25 independently licensed upstream projects. There is
+no single blanket licence covering all upstream source code.
+
+The original upstream licence texts, copyright notices, attribution
+requirements, and third-party notices are preserved in:
+
+  LICENSES/UPSTREAM_LICENSES.md
+  LICENSES/MOLI NN - PROJECT NAME/
+
+Each licence directory corresponds to the matching alphabetically numbered
+directory under upstream/. The applicable upstream licence governs its
+respective project files. Additional third-party components may carry separate
+terms recorded in the relevant notices.
+
+This notice is not a substitute for any upstream licence and does not grant
+additional rights to upstream materials. MOLI-authored files are not granted
+an open-source licence by this notice; contact AssayFlux for permission unless
+a separate licence expressly states otherwise.
