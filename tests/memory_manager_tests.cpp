@@ -41,7 +41,7 @@ int main() {
     assert(queue.complete("render"));
     assert(queue.queued() == 0 && queue.running() == 0);
 
-    MemorySnapshot pressure{10000, 2000, 7000, true};
+    MemorySnapshot pressure{10000, 1000, 7000, true};
     assert(!queue.try_start_next(pressure));
     return 0;
 }

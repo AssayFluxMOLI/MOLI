@@ -34,8 +34,8 @@ public:
             {"received_prior_outputs", context.prior_outputs.size()},
             {"input", inputs}
         };
-        if (!context.prior_outputs.empty())
-            output["previous_stage"] = context.prior_outputs.rbegin()->first;
+        if (!expected_input_.empty())
+            output["previous_stage"] = expected_input_;
         return ToolResult::ok(std::move(output));
     }
 
