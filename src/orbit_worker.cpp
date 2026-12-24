@@ -109,12 +109,16 @@ std::string OrbitWorker::description() const {
     return "Validate source clips and build an OpenTimelineIO-compatible video timeline";
 }
 engine::Payload OrbitWorker::input_schema() const {
-    return {{"type", "object"}, {"required", {"name", "clips"}},
-        {"properties", {
-            {"name", {{"type", "string"}, {"minLength", 1}}},
-            {"clips", {{"type", "array"}, {"minItems", 1}, {"maxItems", config_.maximum_clips},
-                {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}}
-        }}};
+    engine::Payload schema = engine::Payload::object();
+    schema["type"] = "object";
+    schema["required"] = engine::Payload::array({"name", "clips"});
+    schema["properties"] = engine::Payload::object();
+    schema["properties"]["name"] = {{"type", "string"}, {"minLength", 1}};
+    schema["properties"]["clips"] = {
+        {"type", "array"}, {"minItems", 1}, {"maxItems", config_.maximum_clips},
+        {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}
+    };
+    return schema;
 }
 engine::ToolResult OrbitWorker::execute(const engine::ToolContext& context, const engine::Payload& inputs) {
     if (!inputs.is_object() || !inputs.contains("name") || !inputs["name"].is_string() ||

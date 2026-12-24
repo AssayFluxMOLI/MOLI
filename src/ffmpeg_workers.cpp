@@ -184,19 +184,23 @@ std::string ForgeWorker::name() const { return "ffmpeg.media.render"; }
 std::string ForgeWorker::codename() const { return "FORGE"; }
 std::string ForgeWorker::description() const { return "Render a bounded MP4 trim and verify the resulting media artifact"; }
 engine::Payload ForgeWorker::input_schema() const {
-    return {{"type", "object"}, {"required", {"output_path"}},
-        {"properties", {
-            {"input_path", {{"type", "string"}, {"format", "absolute-path"}}},
-            {"output_path", {{"type", "string"}, {"format", "absolute-mp4-path"}}},
-            {"start_seconds", {{"type", "number"}, {"minimum", 0}}},
-            {"duration_seconds", {{"type", "number"}, {"exclusiveMinimum", 0}, {"maximum", 86400}}},
-            {"clips", {{"type", "array"}, {"minItems", 1}, {"maxItems", 128},
-                {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}}
-        }},
-        {"anyOf", engine::Payload::array({
-            engine::Payload{{"required", {"input_path", "start_seconds", "duration_seconds"}}},
-            engine::Payload{{"required", {"clips"}}}
-        })}};
+    engine::Payload schema = engine::Payload::object();
+    schema["type"] = "object";
+    schema["required"] = engine::Payload::array({"output_path"});
+    schema["properties"] = engine::Payload::object();
+    schema["properties"]["input_path"] = {{"type", "string"}, {"format", "absolute-path"}};
+    schema["properties"]["output_path"] = {{"type", "string"}, {"format", "absolute-mp4-path"}};
+    schema["properties"]["start_seconds"] = {{"type", "number"}, {"minimum", 0}};
+    schema["properties"]["duration_seconds"] = {{"type", "number"}, {"exclusiveMinimum", 0}, {"maximum", 86400}};
+    schema["properties"]["clips"] = {
+        {"type", "array"}, {"minItems", 1}, {"maxItems", 128},
+        {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}}}}
+    };
+    schema["anyOf"] = engine::Payload::array({
+        engine::Payload{{"required", {"input_path", "start_seconds", "duration_seconds"}}},
+        engine::Payload{{"required", {"clips"}}}
+    });
+    return schema;
 }
 engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, const engine::Payload& inputs) {
     fs::path output;
