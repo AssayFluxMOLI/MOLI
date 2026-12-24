@@ -64,6 +64,9 @@ class WorkQueue {
 public:
     explicit WorkQueue(MemoryGovernor governor = MemoryGovernor{});
     bool enqueue(WorkItem item);
+    // Samples current device memory automatically before granting a work permit.
+    [[nodiscard]] std::optional<StartedWork> try_start_next();
+    // Deterministic overload for tests and externally supplied telemetry.
     [[nodiscard]] std::optional<StartedWork> try_start_next(const MemorySnapshot& snapshot);
     bool complete(const std::string& id);
     [[nodiscard]] std::size_t queued() const;

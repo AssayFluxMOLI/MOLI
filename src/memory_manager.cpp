@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <fstream>
 #include <limits>
-#include <stdexcept>
 #include <string>
+#include <stdexcept>
 #include <utility>
 
 namespace moli::memory {
@@ -28,17 +28,14 @@ MemoryGovernor::MemoryGovernor(Policy policy) : policy_(policy) {
         throw std::invalid_argument("Invalid memory policy");
     }
 }
-
 Pressure MemoryGovernor::classify(const MemorySnapshot& s) const noexcept {
     if (!s.valid || s.total_bytes == 0) return Pressure::critical;
-    const double ratio = static_cast<double>(s.available_bytes) /
-                         static_cast<double>(s.total_bytes);
+    const double ratio = static_cast<double>(s.available_bytes) / static_cast<double>(s.total_bytes);
     if (ratio <= policy_.critical_threshold) return Pressure::critical;
     if (ratio <= policy_.high_threshold) return Pressure::high;
     if (ratio <= policy_.moderate_threshold) return Pressure::moderate;
     return Pressure::normal;
 }
-
 Admission MemoryGovernor::assess(const MemorySnapshot& s, std::uint64_t requested,
                                  std::uint64_t reserved) const {
     Admission a;
@@ -51,8 +48,7 @@ Admission MemoryGovernor::assess(const MemorySnapshot& s, std::uint64_t requeste
         a.reason = "Critical memory pressure; wait for memory recovery";
         return a;
     }
-    const auto fractional = fraction_of(s.total_bytes, policy_.reserve_fraction);
-    const auto safety = std::max(policy_.reserve_bytes, fractional);
+    const auto safety = std::max(policy_.reserve_bytes, fraction_of(s.total_bytes, policy_.reserve_fraction));
     const auto occupied = saturating_add(reserved, safety);
     a.usable_bytes = s.available_bytes > occupied ? s.available_bytes - occupied : 0;
     if (requested == 0 || requested > a.usable_bytes) {
@@ -67,49 +63,43 @@ Admission MemoryGovernor::assess(const MemorySnapshot& s, std::uint64_t requeste
     a.reason = "Memory budget available";
     return a;
 }
-
 std::size_t MemoryGovernor::concurrency_limit(const MemorySnapshot& s) const noexcept {
-    const auto pressure = classify(s);
-    if (pressure != Pressure::normal) return 1;
-    return policy_.max_concurrent_jobs;
+    return classify(s) == Pressure::normal ? policy_.max_concurrent_jobs : 1;
 }
-
 WorkQueue::WorkQueue(MemoryGovernor governor) : governor_(std::move(governor)) {}
-
 bool WorkQueue::enqueue(WorkItem item) {
     if (item.id.empty() || item.tool.empty() || item.estimated_memory_bytes == 0) return false;
     std::lock_guard lock(mutex_);
     const auto duplicate = [&](const WorkItem& w) { return w.id == item.id; };
     if (std::any_of(pending_.begin(), pending_.end(), duplicate) ||
-        std::any_of(active_.begin(), active_.end(),
-                    [&](const StartedWork& w) { return w.item.id == item.id; })) return false;
+        std::any_of(active_.begin(), active_.end(), [&](const StartedWork& w) { return w.item.id == item.id; }))
+        return false;
     item.sequence = next_sequence_++;
     pending_.push_back(std::move(item));
     return true;
 }
-
+std::optional<StartedWork> WorkQueue::try_start_next() {
+    return try_start_next(read_system_memory());
+}
 std::optional<StartedWork> WorkQueue::try_start_next(const MemorySnapshot& snapshot) {
     std::lock_guard lock(mutex_);
-    if (active_.size() >= governor_.concurrency_limit(snapshot) || pending_.empty())
-        return std::nullopt;
+    if (active_.size() >= governor_.concurrency_limit(snapshot) || pending_.empty()) return std::nullopt;
     std::stable_sort(pending_.begin(), pending_.end(), [](const WorkItem& a, const WorkItem& b) {
         if (a.priority != b.priority) return a.priority > b.priority;
         return a.sequence < b.sequence;
     });
     std::uint64_t reserved = 0;
     for (const auto& work : active_) reserved = saturating_add(reserved, work.reserved_bytes);
-    const auto admission = governor_.assess(snapshot, pending_.front().estimated_memory_bytes, reserved);
-    if (!admission.allowed) return std::nullopt;
+    if (!governor_.assess(snapshot, pending_.front().estimated_memory_bytes, reserved).allowed)
+        return std::nullopt;
     StartedWork started{pending_.front(), pending_.front().estimated_memory_bytes};
     pending_.erase(pending_.begin());
     active_.push_back(started);
     return started;
 }
-
 bool WorkQueue::complete(const std::string& id) {
     std::lock_guard lock(mutex_);
-    const auto it = std::find_if(active_.begin(), active_.end(),
-        [&](const StartedWork& w) { return w.item.id == id; });
+    const auto it = std::find_if(active_.begin(), active_.end(), [&](const StartedWork& w) { return w.item.id == id; });
     if (it == active_.end()) return false;
     active_.erase(it);
     return true;
@@ -122,7 +112,6 @@ std::uint64_t WorkQueue::reserved_bytes() const {
     for (const auto& work : active_) total = saturating_add(total, work.reserved_bytes);
     return total;
 }
-
 MemorySnapshot read_system_memory() noexcept {
     MemorySnapshot s;
 #if defined(__linux__)
@@ -142,11 +131,7 @@ MemorySnapshot read_system_memory() noexcept {
         s.available_bytes = std::min(s.total_bytes, available * 1024ULL);
         std::ifstream status("/proc/self/status");
         while (status >> key) {
-            if (key == "VmRSS:") {
-                status >> value >> unit;
-                s.process_bytes = value * 1024ULL;
-                break;
-            }
+            if (key == "VmRSS:") { status >> value >> unit; s.process_bytes = value * 1024ULL; break; }
             std::string rest;
             std::getline(status, rest);
         }
