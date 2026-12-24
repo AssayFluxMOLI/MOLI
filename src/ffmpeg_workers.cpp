@@ -390,16 +390,18 @@ engine::Payload WaveWorker::input_schema() const {
     schema["required"] = engine::Payload::array({"tracks", "output_path"});
     schema["properties"] = engine::Payload::object();
     schema["properties"]["output_path"] = {{"type", "string"}, {"format", "absolute-m4a-path"}};
-    schema["properties"]["tracks"] = {
+    engine::Payload track_schema = engine::Payload::object();
+    track_schema["type"] = "object";
+    track_schema["required"] = engine::Payload::array({"input_path", "start_seconds", "duration_seconds"});
+    track_schema["properties"] = engine::Payload::object();
+    track_schema["properties"]["input_path"] = {{"type", "string"}, {"format", "absolute-path"}};
+    track_schema["properties"]["start_seconds"] = {{"type", "number"}, {"minimum", 0}};
+    track_schema["properties"]["duration_seconds"] = {{"type", "number"}, {"exclusiveMinimum", 0}, {"maximum", 86400}};
+    track_schema["properties"]["gain_db"] = {{"type", "number"}, {"minimum", -60}, {"maximum", 12}};
+    track_schema["properties"]["delay_ms"] = {{"type", "integer"}, {"minimum", 0}, {"maximum", 60000}};
+    schema["properties"]["tracks"] = engine::Payload{
         {"type", "array"}, {"minItems", 1}, {"maxItems", 32},
-        {"items", {{"type", "object"}, {"required", {"input_path", "start_seconds", "duration_seconds"}},
-            {"properties", {
-                {"input_path", {{"type", "string"}, {"format", "absolute-path"}}},
-                {"start_seconds", {{"type", "number"}, {"minimum", 0}}},
-                {"duration_seconds", {{"type", "number"}, {"exclusiveMinimum", 0}, {"maximum", 86400}}},
-                {"gain_db", {{"type", "number"}, {"minimum", -60}, {"maximum", 12}}},
-                {"delay_ms", {{"type", "integer"}, {"minimum", 0}, {"maximum", 60000}}}
-            }}}
+        {"items", std::move(track_schema)}
     };
     return schema;
 }
