@@ -117,7 +117,7 @@ def atomic_write_window(path: Path, features: list[str], rows: list[list[int]],
         "past_values": rows,
         "sampling_interval_seconds": interval_seconds,
     }
-    encoded = (json.dumps(payload, separators=(",", ":"), allow_nan=False) + "\\n").encode("utf-8")
+    encoded = (json.dumps(payload, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
     descriptor, temporary = tempfile.mkstemp(prefix=".granite-window-", dir=path.parent)
     try:
         os.fchmod(descriptor, 0o600)
