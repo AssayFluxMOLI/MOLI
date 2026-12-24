@@ -17,7 +17,7 @@ jobs:
       - name: Install media test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ ffmpeg
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
       - name: Configure Release build
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
       - name: Build
@@ -32,7 +32,7 @@ jobs:
       - name: Install media test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ ffmpeg
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
       - name: Configure ASan/UBSan build
         env:
           CXXFLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
