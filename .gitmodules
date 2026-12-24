@@ -1,12 +1,12 @@
 [submodule "onnxruntime-onnx"]
-	path = upstream/MOLI 13 - ONNX RUNTIME/cmake/external/onnx
+	path = third_party/AI/Inference/ONNXRuntime/cmake/external/onnx
 	url = https://github.com/onnx/onnx.git
 
 [submodule "onnxruntime-libprotobuf-mutator"]
-	path = upstream/MOLI 13 - ONNX RUNTIME/cmake/external/libprotobuf-mutator
+	path = third_party/AI/Inference/ONNXRuntime/cmake/external/libprotobuf-mutator
 	url = https://github.com/google/libprotobuf-mutator.git
 
 [submodule "onnxruntime-emsdk"]
-	path = upstream/MOLI 13 - ONNX RUNTIME/cmake/external/emsdk
+	path = third_party/AI/Inference/ONNXRuntime/cmake/external/emsdk
 	url = https://github.com/emscripten-core/emsdk.git
 	branch = 4.0.23
