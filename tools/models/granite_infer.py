@@ -77,6 +77,15 @@ def parse_request(raw: bytes, contract: dict) -> np.ndarray:
     values = np.asarray(rows, dtype=np.float32)
     return values[np.newaxis, :, :]
 
+def advisory_unavailable_response() -> dict:
+    return {
+        "available": False,
+        "features": MOLI_MEMORY_FEATURES,
+        "forecast": None,
+        "reason": "forecast_unavailable",
+    }
+
+
 def write_output(path: Path, response: dict) -> None:
     """Create a private result file without following or replacing a path."""
     payload = (json.dumps(response, allow_nan=False) + "\n").encode("utf-8")
@@ -119,6 +128,8 @@ def main() -> int:
     parser.add_argument("--model", type=Path, default=Path("Assets/Models/GraniteTTM/model.onnx"))
     parser.add_argument("--input", type=Path, required=True, help="JSON telemetry window")
     parser.add_argument("--output", type=Path, help="Optional result JSON file; created without overwriting")
+    parser.add_argument("--advisory-failure", action="store_true",
+                        help="Publish an unavailable marker and exit successfully if inference fails")
     args = parser.parse_args()
     try:
         contract = load_contract(args.manifest, args.model)
@@ -126,14 +137,20 @@ def main() -> int:
             raw = stream.read(MAX_REQUEST_BYTES + 1)
         values = parse_request(raw, contract)
         forecast = run_inference(args.model, values, contract)
-        response = {"features": contract["features"], "forecast": forecast}
+        response = {"available": True, "features": contract["features"], "forecast": forecast}
         if args.output:
             write_output(args.output, response)
         else:
             print(json.dumps(response, allow_nan=False))
         return 0
-    except (OSError, ValueError, RuntimeError) as error:
+    except Exception as error:
         print(f"granite-infer: {error}", file=sys.stderr)
+        if args.output and args.advisory_failure:
+            try:
+                write_output(args.output, advisory_unavailable_response())
+                return 0
+            except OSError as output_error:
+                print(f"granite-infer: unable to publish unavailable marker: {output_error}", file=sys.stderr)
         return 2
 
 if __name__ == "__main__":
