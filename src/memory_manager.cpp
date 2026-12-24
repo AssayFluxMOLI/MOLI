@@ -128,7 +128,8 @@ MemorySnapshot read_system_memory() noexcept {
     if (total_kb > 0) {
         s.total_bytes = total_kb * 1024ULL;
         const auto available = available_kb > 0 ? available_kb : free_kb + buffers_kb + cached_kb;
-        s.available_bytes = std::min(s.total_bytes, available * 1024ULL);
+        const std::uint64_t available_bytes = available * std::uint64_t{1024};
+        s.available_bytes = std::min<std::uint64_t>(s.total_bytes, available_bytes);
         std::ifstream status("/proc/self/status");
         while (status >> key) {
             if (key == "VmRSS:") { status >> value >> unit; s.process_bytes = value * 1024ULL; break; }
