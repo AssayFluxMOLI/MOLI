@@ -8,6 +8,8 @@ from granite_contract import parse_feature_names
 
 MAX_REQUEST_BYTES = 16 * 1024 * 1024
 MOLI_MEMORY_FEATURES = ["total_bytes", "available_bytes", "process_bytes"]
+PINNED_MODEL_REVISION = "5b53f7d55d58e6af41957533437d6a1c86c59b61"
+PINNED_CHECKPOINT_SHA256 = "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710"
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -23,6 +25,12 @@ def load_contract(manifest_path: Path, model_path: Path) -> dict:
         raise ValueError(f"Unable to read model manifest: {error}") from error
     if not isinstance(manifest, dict):
         raise ValueError("Model manifest must be a JSON object")
+    if manifest.get("model") != "IBM Granite Time-Series TTM-R2":
+        raise ValueError("Manifest does not identify the pinned IBM Granite TTM-R2 model")
+    if manifest.get("source_revision") != PINNED_MODEL_REVISION:
+        raise ValueError("Manifest source revision does not match the pinned IBM checkpoint")
+    if manifest.get("checkpoint_sha256") != PINNED_CHECKPOINT_SHA256:
+        raise ValueError("Manifest checkpoint SHA-256 does not match the pinned IBM artifact")
     input_spec, output_spec = manifest.get("input"), manifest.get("output")
     validation = manifest.get("validation")
     if not isinstance(input_spec, dict) or not isinstance(output_spec, dict):
