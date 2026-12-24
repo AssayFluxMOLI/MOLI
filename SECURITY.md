@@ -14,7 +14,8 @@ The current codebase includes:
 
 - Worker registration and plan preflight checks, including tool existence, step identity, and a supported JSON Schema subset.
 - Memory admission reservations with Linux host and cgroup memory telemetry where available.
-- An executable allowlist, absolute executable paths, argument arrays without shell invocation, a minimal child environment, timeout/cancellation handling, and bounded captured stdout/stderr.
+- An executable allowlist, absolute executable paths, argument arrays without shell invocation, a minimal child environment, `/dev/null` stdin, stdout/stderr capture, timeout/cancellation handling, and bounded captured output.
+- Process wait-status validation, process-group termination on output-monitor/read failures, and internal pipe descriptors moved above standard descriptors.
 - Process-group termination on timeout/cancellation.
 - Private same-filesystem staging and no-replace publication for FORGE/WAVE artifacts.
 - Regression tests for selected validation, process, memory, worker, and output-symlink cases.
@@ -30,12 +31,13 @@ These controls reduce risk but do not provide complete isolation.
 | High | Process runner does not impose CPU, address-space/memory, file-size, descriptor, or disk quotas | Run each worker in an OS/container boundary with enforced limits and bounded scratch storage. |
 | High | Cgroup telemetry may not reliably resolve every mount/layout or distinguish unavailable telemetry from unconstrained host memory | Resolve cgroup mounts from mountinfo; expose explicit telemetry states; fail closed when a constrained environment's effective limit is unknown. |
 | Medium–High | Input validation and subprocess pathname opening are separate operations | Keep input roots non-writable by untrusted users; implement descriptor-based race-resistant opening. |
-| Medium–High | No strict close-all-except-allowlisted inherited descriptor policy | Close unrelated descriptors in children and explicitly define stdin/stdout/stderr inheritance. |
-| Medium | Child wait/pipe collection error paths need stronger guarantees | Never synthesize success from unavailable wait status; test wait failures and descendants retaining pipes. |
+| Medium–High | No strict close-all-except-allowlisted inherited descriptor policy | stdin is now `/dev/null` and stdout/stderr are captured; unrelated descriptors may still be inherited if the host did not mark them close-on-exec. Close all unrelated descriptors in children. |
+| Medium | Process wait/pipe error handling has been hardened but lacks fault-injection coverage | Wait status is now validated; poll/read failures terminate the process group. Add fault-injection tests for wait failures, pipe failures, and descendants retaining pipes, then verify under CI. |
 | Medium | ToolRegistry is not synchronized for concurrent mutation | Register all tools before jobs start; freeze registry during execution or add synchronization. |
 | Medium | JSON Schema implementation is a subset, not the full standard | Document supported keywords, reject unsupported enforcement assumptions, and retain worker-level semantic validation. |
-| Medium | CMake does not yet install/export a complete downstream package | Add install/export targets and test a clean downstream consumer. |
+| Medium | CMake install/export and downstream consumer smoke test are implemented but not yet verified by a successful CI run | Require a clean install and downstream `find_package(MOLI)` consumer build to pass on a working runner. |
 | Medium | GitHub Actions references use version tags rather than immutable commit pins | Pin third-party actions to verified full commit SHAs and automate updates. |
+| High | GitHub Actions jobs currently fail before runner assignment (`runner_id=0`, no steps, no logs/artifacts) | Restore GitHub-hosted runner availability or register a supported self-hosted runner; do not treat CI as passed until build, tests, sanitizers, package consumer, and audit execute. |
 | Medium | Upstream audit is structural, not source-level | Add revision/provenance, vulnerability, build, and licence review for dependencies actually shipped. |
 | Medium | Windows and non-Linux telemetry backends are absent | Keep platform support explicit; implement and test dedicated backends before claiming support. |
 
@@ -66,7 +68,7 @@ A release intended for hostile-input processing should add and pass tests for:
 - Concurrent registry access or enforced registry immutability.
 - Fuzzing of schema validation, media metadata parsing, and worker input parsing.
 - ThreadSanitizer where supported, in addition to ASan/UBSan.
-- Clean install and downstream CMake package consumption once packaging is implemented.
+- Clean install and downstream CMake package consumption (implementation and consumer smoke test are now present).
 
 ## CI interpretation
 
