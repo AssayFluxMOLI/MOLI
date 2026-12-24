@@ -26,6 +26,14 @@ bool path_within(const std::filesystem::path& path, const std::filesystem::path&
     return true;
 }
 
+struct DirectoryCleanup {
+    std::filesystem::path path;
+    ~DirectoryCleanup() {
+        std::error_code ignored;
+        std::filesystem::remove_all(path, ignored);
+    }
+};
+
 std::filesystem::path checked_input(const std::string& raw,
                                     const std::vector<std::filesystem::path>& roots) {
     if (raw.empty()) throw std::invalid_argument("input_path cannot be empty");
@@ -158,11 +166,8 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         if (staging_directory == nullptr)
             return engine::ToolResult::fail("unable to create private backend staging directory");
         const auto staging_dir = std::filesystem::path(staging_directory);
+        const DirectoryCleanup staging_cleanup{staging_dir};
         const auto staging = staging_dir / ("artifact" + output.extension().string());
-        auto discard_staging = [&] {
-            std::error_code ignored;
-            std::filesystem::remove_all(staging_dir, ignored);
-        };
         process::Request request;
         request.executable_id = spec_.command_id;
         request.timeout = spec_.timeout;
@@ -174,7 +179,6 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         request.arguments.insert(request.arguments.end(), option_arguments.begin(), option_arguments.end());
         const auto result = runner_.run(request, context.cancellation);
         if (!result.launched || result.timed_out || result.cancelled || result.exit_code != 0) {
-            discard_staging();
             return engine::ToolResult::fail(result.error.empty()
                 ? "backend failed (exit=" + std::to_string(result.exit_code) + ")" : result.error);
         }
@@ -182,8 +186,7 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         const auto artifact_status = std::filesystem::symlink_status(staging, artifact_error);
         if (artifact_error || artifact_status.type() != std::filesystem::file_type::regular ||
             std::filesystem::file_size(staging, artifact_error) == 0 || artifact_error) {
-            discard_staging();
-            return engine::ToolResult::fail("backend returned success without producing a regular non-empty output file");
+                return engine::ToolResult::fail("backend returned success without producing a regular non-empty output file");
         }
         const auto output_bytes = std::filesystem::file_size(staging);
         // Same-filesystem hard-link publication fails if another actor created the destination.
