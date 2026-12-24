@@ -265,6 +265,8 @@ engine::ToolResult ScribeWorker::execute(const engine::ToolContext& context,
             previous_start = start;
             body << (i + 1) << '\n' << timestamp_srt(start) << " --> " << timestamp_srt(end)
                  << '\n' << text << "\n\n";
+            if (body.tellp() > 16 * 1024 * 1024)
+                return engine::ToolResult::fail("subtitle output exceeds the 16 MiB worker limit");
         }
         static std::atomic<std::uint64_t> temp_sequence{0};
         const auto temp = output_root_ /
