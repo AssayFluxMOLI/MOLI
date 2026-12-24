@@ -46,6 +46,20 @@ int main() {
     });
     assert(!traversal.success);
 
+    const auto dangling_link = root / "linked.srt";
+    std::error_code link_error;
+    fs::create_symlink(root / "outside-target.srt", dangling_link, link_error);
+    assert(!link_error);
+    const auto symlink_denied = scribe.execute(context, {
+        {"output_name", "linked.srt"},
+        {"segments", moli::engine::Payload::array({
+            {{"start_seconds", 0.0}, {"end_seconds", 1.0}, {"text", "No overwrite"}}
+        })}
+    });
+    assert(!symlink_denied.success);
+    assert(!fs::exists(root / "outside-target.srt"));
+    fs::remove(dangling_link);
+
     const auto invalid_timing = scribe.execute(context, {
         {"output_name", "invalid.srt"},
         {"segments", moli::engine::Payload::array({
