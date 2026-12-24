@@ -24,6 +24,11 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
+      - name: Verify installed CMake package
+        run: |
+          cmake --install build --prefix "$PWD/stage"
+          cmake -S tests/package_consumer -B package-consumer-build -DCMAKE_PREFIX_PATH="$PWD/stage"
+          cmake --build package-consumer-build --parallel 2
 
   sanitizers:
     runs-on: ubuntu-latest
