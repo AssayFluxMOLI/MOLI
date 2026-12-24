@@ -210,19 +210,29 @@ std::string ScribeWorker::description() const {
     return "Generate a validated SubRip subtitle file from timestamped transcript segments.";
 }
 engine::Payload ScribeWorker::input_schema() const {
-    return engine::Payload{
-        {"type", "object"}, {"required", engine::Payload::array({"segments", "output_name"})},
-        {"properties", {
-            {"output_name", {{"type", "string"}, {"minLength", 1}, {"maxLength", 120}}},
-            {"segments", {{"type", "array"}, {"minItems", 1}, {"maxItems", 10000},
-                {"items", {{"type", "object"}, {"required", engine::Payload::array({"start_seconds", "end_seconds", "text"})},
-                    {"properties", {
-                        {"start_seconds", {{"type", "number"}, {"minimum", 0}}},
-                        {"end_seconds", {{"type", "number"}, {"minimum", 0}}},
-                        {"text", {{"type", "string"}, {"minLength", 1}, {"maxLength", 10000}}}
-                    }}, {"additionalProperties", false}}}}
-        }}, {"additionalProperties", false}
+    const engine::Payload segment_schema{
+        {"type", "object"},
+        {"required", engine::Payload::array({"start_seconds", "end_seconds", "text"})},
+        {"properties", engine::Payload{
+            {"start_seconds", {{"type", "number"}, {"minimum", 0}}},
+            {"end_seconds", {{"type", "number"}, {"minimum", 0}}},
+            {"text", {{"type", "string"}, {"minLength", 1}, {"maxLength", 10000}}}
+        }},
+        {"additionalProperties", false}
     };
+    engine::Payload schema{
+        {"type", "object"},
+        {"required", engine::Payload::array({"segments", "output_name"})},
+        {"additionalProperties", false}
+    };
+    schema["properties"] = engine::Payload{
+        {"output_name", {{"type", "string"}, {"minLength", 1}, {"maxLength", 120}}},
+        {"segments", {
+            {"type", "array"}, {"minItems", 1}, {"maxItems", 10000},
+            {"items", segment_schema}
+        }}
+    };
+    return schema;
 }
 engine::ToolResult ScribeWorker::execute(const engine::ToolContext& context,
                                          const engine::Payload& inputs) {
