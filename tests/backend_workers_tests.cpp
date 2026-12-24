@@ -111,7 +111,9 @@ int main() {
         backend.name = "test." + codename;
         backend.codename = codename;
         backend.description = "test backend";
-        backend.command_id = "true";
+        backend.command_id = "cp";
+        backend.input_flag.clear();
+        backend.output_flag.clear();
         backend.input_roots = {root};
         backend.output_root = root;
     };
@@ -130,6 +132,23 @@ int main() {
                                  "CHROMA", "DENOISE"})
         assert(registry.contains(codename));
     assert(registry.describe().size() == 13);
+
+    // Exercise every command-backed role through the registry, not just its
+    // registration metadata. The copy executable is a deterministic backend
+    // fixture: each adapter must constrain paths, launch, and publish output.
+    for (const auto* codename : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW",
+                                 "UPSCALE", "CHROMA", "DENOISE"}) {
+        const auto output = root / (std::string("adapter-") + codename + ".bin");
+        const auto worker = registry.find(codename);
+        assert(worker);
+        const auto executed = worker->execute(context, {
+            {"input_path", input.string()}, {"output_path", output.string()}
+        });
+        assert(executed.success);
+        assert(executed.outputs.at("worker") == codename);
+        assert(fs::is_regular_file(output));
+        assert(fs::file_size(output) == fs::file_size(input));
+    }
 
     fs::remove_all(root);
     return 0;
