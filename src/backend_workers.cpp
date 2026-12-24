@@ -101,7 +101,8 @@ CommandWorker::CommandWorker(process::Runner runner, CommandWorkerSpec spec)
         throw std::invalid_argument("command worker name, codename and command_id are required");
     if (spec_.input_roots.empty() || spec_.output_root.empty())
         throw std::invalid_argument("command worker input_roots and output_root are required");
-    if (spec_.timeout.count() <= 0 || spec_.estimated_memory_bytes == 0)
+    if (spec_.timeout.count() <= 0 || spec_.estimated_memory_bytes == 0 ||
+        spec_.maximum_input_bytes == 0 || spec_.maximum_output_bytes == 0)
         throw std::invalid_argument("command worker timeout and memory estimate must be positive");
     for (const auto& root : spec_.input_roots)
         if (!std::filesystem::is_directory(root))
@@ -138,6 +139,9 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
             !inputs["output_path"].is_string())
             return engine::ToolResult::fail("input_path and output_path strings are required");
         const auto input = checked_input(inputs["input_path"].get<std::string>(), spec_.input_roots);
+        const auto input_bytes = std::filesystem::file_size(input);
+        if (input_bytes > spec_.maximum_input_bytes)
+            return engine::ToolResult::fail("input media exceeds the configured worker byte limit");
         const auto output = checked_output(inputs["output_path"].get<std::string>(), spec_.output_root);
         // Validate and serialize caller-controlled options before allocating any
         // filesystem resources. Invalid input must not leave staging directories.
@@ -189,6 +193,8 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
                 return engine::ToolResult::fail("backend returned success without producing a regular non-empty output file");
         }
         const auto output_bytes = std::filesystem::file_size(staging);
+        if (output_bytes > spec_.maximum_output_bytes)
+            return engine::ToolResult::fail("backend output exceeds the configured worker byte limit");
         // Same-filesystem hard-link publication fails if another actor created the destination.
         if (::link(staging.c_str(), output.c_str()) != 0) {
             return engine::ToolResult::fail("unable to publish backend output without replacement");
