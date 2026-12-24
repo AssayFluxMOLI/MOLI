@@ -45,6 +45,11 @@ int main() {
     moli::media::LensWorker lens(runner, config);
     moli::media::ForgeWorker forge(runner, config);
 
+    moli::engine::JobRequest job{"media-test", "probe and render", moli::engine::Payload::object()};
+    moli::engine::Step probe_step{"probe", "LENS", moli::engine::Payload::object(), 1};
+    const moli::engine::StepOutputs prior;
+    const moli::engine::ToolContext context{job, probe_step, prior, {}};
+
     // A dangling symlink must not be treated as a free output filename.
     const auto escaped_output = root / "dangling-output.mp4";
     std::error_code symlink_error;
@@ -57,11 +62,6 @@ int main() {
     });
     assert(!symlink_denied.success);
     fs::remove(escaped_output);
-
-    moli::engine::JobRequest job{"media-test", "probe and render", moli::engine::Payload::object()};
-    moli::engine::Step probe_step{"probe", "LENS", moli::engine::Payload::object(), 1};
-    const moli::engine::StepOutputs prior;
-    const moli::engine::ToolContext context{job, probe_step, prior, {}};
 
     const auto probed = lens.execute(context, {{"input_path", source.string()}});
     assert(probed.success);
