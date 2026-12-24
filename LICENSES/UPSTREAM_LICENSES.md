@@ -8,7 +8,7 @@ This file reproduces the upstream license texts available in the vendored projec
 
 ## CLI11
 
-_Source: `upstream/01/LICENSE`_
+_Source: `upstream/MOLI 01 - CLI11/LICENSE`_
 
 CLI11 2.7.2 Copyright (c) 2017-2026 University of Cincinnati, developed by Henry
 Schreiner under NSF AWARD 1414736. All rights reserved.
@@ -41,7 +41,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## FAISS
 
-_Source: `upstream/02/LICENSE`_
+_Source: `upstream/MOLI 02 - FAISS/LICENSE`_
 
 MIT License
 
@@ -70,7 +70,7 @@ SOFTWARE.
 
 ## FFmpeg — LGPL v2.1
 
-_Source: `upstream/03/COPYING.LGPLv2.1`_
+_Source: `upstream/MOLI 03 - FFMPEG/COPYING.LGPLv2.1`_
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -580,7 +580,7 @@ That's all there is to it!
 
 ## FFmpeg — LGPL v3
 
-_Source: `upstream/03/COPYING.LGPLv3`_
+_Source: `upstream/MOLI 03 - FFMPEG/COPYING.LGPLv3`_
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -753,7 +753,7 @@ Library.
 
 ## FFmpeg — GPL v2
 
-_Source: `upstream/03/COPYING.GPLv2`_
+_Source: `upstream/MOLI 03 - FFMPEG/COPYING.GPLv2`_
 
 GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
@@ -1100,7 +1100,7 @@ Public License instead of this License.
 
 ## FFmpeg — GPL v3
 
-_Source: `upstream/03/COPYING.GPLv3`_
+_Source: `upstream/MOLI 03 - FFMPEG/COPYING.GPLv3`_
 
 GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -1782,7 +1782,7 @@ Public License instead of this License.  But first, please read
 
 ## FlatBuffers
 
-_Source: `upstream/04/LICENSE`_
+_Source: `upstream/MOLI 04 - FLATBUFFERS/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -1991,7 +1991,7 @@ Apache License
 
 ## fmt
 
-_Source: `upstream/20/LICENSE`_
+_Source: `upstream/MOLI 20 - SAM2/LICENSE`_
 
 Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors
 
@@ -2020,7 +2020,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## GGML
 
-_Source: `upstream/05/LICENSE`_
+_Source: `upstream/MOLI 05 - FMT/LICENSE`_
 
 MIT License
 
@@ -2050,7 +2050,7 @@ SOFTWARE.
 
 ## Google Benchmark
 
-_Source: `upstream/06/LICENSE`_
+_Source: `upstream/MOLI 06 - GGML/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -2260,7 +2260,7 @@ Apache License
 
 ## GoogleTest
 
-_Source: `upstream/07/LICENSE`_
+_Source: `upstream/MOLI 07 - GOOGLE BENCHMARK/LICENSE`_
 
 Copyright 2008, Google Inc.
 All rights reserved.
@@ -2297,7 +2297,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## libplacebo
 
-_Source: `upstream/21/LICENSE`_
+_Source: `upstream/MOLI 21 - SENTENCEPIECE/LICENSE`_
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -2764,7 +2764,7 @@ DAMAGES.
 
 ## llama.cpp
 
-_Source: `upstream/22/LICENSE`_
+_Source: `upstream/MOLI 22 - SPDLOG/LICENSE`_
 
 MIT License
 
@@ -2794,7 +2794,7 @@ SOFTWARE.
 
 ## MediaPipe
 
-_Source: `upstream/08/LICENSE`_
+_Source: `upstream/MOLI 08 - GOOGLETEST/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3021,7 +3021,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
 
 ## nlohmann/json
 
-_Source: `upstream/23/LICENSE.MIT`_
+_Source: `upstream/MOLI 23 - TASKFLOW/LICENSE.MIT`_
 
 MIT License 
 
@@ -3051,7 +3051,7 @@ SOFTWARE.
 
 ## ONNX Runtime
 
-_Source: `upstream/09/LICENSE`_
+_Source: `upstream/MOLI 09 - LIBPLACEBO/LICENSE`_
 
 MIT License
 
@@ -3081,7 +3081,7 @@ SOFTWARE.
 
 ## Open3D
 
-_Source: `upstream/10/LICENSE`_
+_Source: `upstream/MOLI 10 - LLAMA.CPP/LICENSE`_
 
 The MIT License (MIT)
 
@@ -3114,7 +3114,7 @@ SPDX-License-Identifier: MIT
 
 ## OpenCV
 
-_Source: `upstream/11/LICENSE`_
+_Source: `upstream/MOLI 11 - MEDIAPIPE/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3324,7 +3324,7 @@ Apache License
 
 ## OpenTimelineIO
 
-_Source: `upstream/12/LICENSE.txt`_
+_Source: `upstream/MOLI 12 - NLOHMANN-JSON/LICENSE.txt`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3534,7 +3534,7 @@ Apache License
 
 ## Real-ESRGAN
 
-_Source: `upstream/15/LICENSE`_
+_Source: `upstream/MOLI 15 - OPENCV/LICENSE`_
 
 BSD 3-Clause License
 
@@ -3572,7 +3572,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## RIFE
 
-_Source: `upstream/13/LICENSE`_
+_Source: `upstream/MOLI 13 - ONNX RUNTIME/LICENSE`_
 
 MIT License
 
@@ -3602,7 +3602,7 @@ SOFTWARE.
 
 ## RNNoise
 
-_Source: `upstream/14/COPYING`_
+_Source: `upstream/MOLI 14 - OPEN3D/COPYING`_
 
 Copyright (c) 2007-2017, 2024 Jean-Marc Valin
 Copyright (c) 2023 Amazon
@@ -3643,7 +3643,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## SAM 2
 
-_Source: `upstream/16/LICENSE`_
+_Source: `upstream/MOLI 16 - OPENTIMELINEIO/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3853,7 +3853,7 @@ Apache License
 
 ## SentencePiece
 
-_Source: `upstream/17/LICENSE`_
+_Source: `upstream/MOLI 17 - REAL-ESRGAN/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -4063,7 +4063,7 @@ Apache License
 
 ## spdlog
 
-_Source: `upstream/24/LICENSE`_
+_Source: `upstream/MOLI 24 - WHISPER.CPP/LICENSE`_
 
 The MIT License (MIT)
 
@@ -4097,7 +4097,7 @@ and users must comply to its license: https://raw.githubusercontent.com/fmtlib/f
 
 ## Taskflow
 
-_Source: `upstream/18/LICENSE`_
+_Source: `upstream/MOLI 18 - RIFE/LICENSE`_
 
 TASKFLOW MIT LICENSE 
 
@@ -4129,7 +4129,7 @@ SOFTWARE.
 
 ## whisper.cpp
 
-_Source: `upstream/25/LICENSE`_
+_Source: `upstream/MOLI 25 - XNNPACK/LICENSE`_
 
 MIT License
 
@@ -4159,7 +4159,7 @@ SOFTWARE.
 
 ## XNNPACK
 
-_Source: `upstream/19/LICENSE`_
+_Source: `upstream/MOLI 19 - RNNOISE/LICENSE`_
 
 BSD License
 
