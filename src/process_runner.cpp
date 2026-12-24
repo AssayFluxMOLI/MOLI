@@ -94,10 +94,13 @@ Result Runner::run(const Request& request, std::stop_token cancellation) const {
         return result;
     }
     int read_fd = pipe_fds[0], write_fd = pipe_fds[1];
-    (void)::fcntl(read_fd, F_SETFD, FD_CLOEXEC);
-    (void)::fcntl(write_fd, F_SETFD, FD_CLOEXEC);
+    const int read_fd_flags = ::fcntl(read_fd, F_GETFD, 0);
+    const int write_fd_flags = ::fcntl(write_fd, F_GETFD, 0);
     const int flags = ::fcntl(read_fd, F_GETFL, 0);
-    if (flags < 0 || ::fcntl(read_fd, F_SETFL, flags | O_NONBLOCK) < 0) {
+    if (read_fd_flags < 0 || write_fd_flags < 0 || flags < 0 ||
+        ::fcntl(read_fd, F_SETFD, read_fd_flags | FD_CLOEXEC) < 0 ||
+        ::fcntl(write_fd, F_SETFD, write_fd_flags | FD_CLOEXEC) < 0 ||
+        ::fcntl(read_fd, F_SETFL, flags | O_NONBLOCK) < 0) {
         result.error = std::string("Unable to configure process output pipe: ") + std::strerror(errno);
         close_fd(read_fd); close_fd(write_fd);
         return result;
