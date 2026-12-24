@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include "moli/memory/memory_manager.hpp"
 #include <stop_token>
 #include <string>
 #include <vector>
@@ -38,6 +39,7 @@ public:
     [[nodiscard]] virtual std::string codename() const { return name(); }
     [[nodiscard]] virtual std::string description() const { return {}; }
     [[nodiscard]] virtual Payload input_schema() const { return Payload::object(); }
+    [[nodiscard]] virtual std::uint64_t estimated_memory_bytes(const Payload&) const noexcept { return 64ULL * 1024ULL * 1024ULL; }
     virtual ToolResult execute(const ToolContext& context, const Payload& inputs) = 0;
 };
 
@@ -77,14 +79,21 @@ struct JobResult {
     std::vector<StepReport> steps;
 };
 
+struct EngineOptions {
+    memory::Policy memory_policy{};
+    std::function<memory::MemorySnapshot()> memory_probe{memory::read_system_memory};
+};
+
 class Engine {
 public:
-    explicit Engine(const ToolRegistry& tools, EventHandler events = {});
+    explicit Engine(const ToolRegistry& tools, EventHandler events = {}, EngineOptions options = {});
     [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan, std::stop_token cancellation = {}) const;
     [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation = {}) const;
 private:
     const ToolRegistry& tools_;
     EventHandler events_;
+    memory::MemoryGovernor memory_governor_;
+    std::function<memory::MemorySnapshot()> memory_probe_;
     void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&) const noexcept;
 };
 } // namespace moli::engine

@@ -42,6 +42,54 @@ public:
     }
 };
 
+class MemoryEstimateTool final : public Tool {
+public:
+    explicit MemoryEstimateTool(int& calls) : calls_(calls) {}
+    std::string name() const override { return "memory-estimate"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override {
+        return 128ULL * 1024ULL * 1024ULL;
+    }
+    ToolResult execute(const ToolContext&, const Payload&) override {
+        ++calls_;
+        return ToolResult::ok(Payload{{"ran", true}});
+    }
+private:
+    int& calls_;
+};
+
+void test_memory_admission_gate() {
+    ToolRegistry registry;
+    int calls = 0;
+    registry.add(std::make_shared<MemoryEstimateTool>(calls));
+    EngineOptions options;
+    options.memory_policy.reserve_bytes = 64ULL * 1024ULL * 1024ULL;
+    options.memory_policy.reserve_fraction = 0.10;
+    options.memory_probe = [] {
+        return memory::MemorySnapshot{2ULL * 1024ULL * 1024ULL * 1024ULL,
+            1024ULL * 1024ULL * 1024ULL, 16ULL * 1024ULL * 1024ULL, true};
+    };
+    Engine allowed(registry, {}, options);
+    JobRequest job{"memory-ok", "admitted workload", Payload::object()};
+    JobPlan plan{{{"work", "memory-estimate", Payload::object(), 1}}};
+    const auto accepted = allowed.run(job, plan);
+    assert(accepted.success && calls == 1);
+
+    options.memory_probe = [] {
+        return memory::MemorySnapshot{1024ULL * 1024ULL * 1024ULL,
+            100ULL * 1024ULL * 1024ULL, 16ULL * 1024ULL * 1024ULL, true};
+    };
+    Engine denied(registry, {}, options);
+    const auto rejected = denied.run(JobRequest{"memory-low", "must wait", Payload::object()}, plan);
+    assert(!rejected.success && calls == 1);
+    assert(rejected.error.find("Resource admission denied") != std::string::npos);
+
+    options.memory_probe = [] { return memory::MemorySnapshot{}; };
+    Engine fail_closed(registry, {}, options);
+    const auto unavailable = fail_closed.run(JobRequest{"memory-unknown", "must fail closed", Payload::object()}, plan);
+    assert(!unavailable.success && calls == 1);
+    assert(unavailable.error.find("telemetry unavailable") != std::string::npos);
+}
+
 void test_sequential_handoff() {
     ToolRegistry registry;
     registry.add(std::make_shared<EchoTool>("prepare"));
@@ -109,6 +157,7 @@ void test_observer_failure_is_isolated() {
 }
 
 int main() {
+    test_memory_admission_gate();
     test_sequential_handoff();
     test_retry();
     test_failure_stops_pipeline();

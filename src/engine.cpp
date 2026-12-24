@@ -36,7 +36,11 @@ std::vector<ToolDescriptor> ToolRegistry::describe() const {
         descriptors.push_back(ToolDescriptor{name, tool->codename(), tool->description(), tool->input_schema()});
     return descriptors;
 }
-Engine::Engine(const ToolRegistry& tools, EventHandler events) : tools_(tools), events_(std::move(events)) {}
+Engine::Engine(const ToolRegistry& tools, EventHandler events, EngineOptions options)
+    : tools_(tools), events_(std::move(events)),
+      memory_governor_(options.memory_policy),
+      memory_probe_(options.memory_probe ? std::move(options.memory_probe)
+                                         : std::function<memory::MemorySnapshot()>{memory::read_system_memory}) {}
 void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
                   std::size_t attempt, const std::string& message) const noexcept {
     if (!events_) return;
@@ -82,6 +86,14 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
         bool completed = false;
         for (std::size_t attempt = 1; attempt <= step.max_attempts; ++attempt) {
             if (cancellation.stop_requested()) { result.cancelled = true; report.error = "Job cancelled during worker execution"; break; }
+            memory::MemorySnapshot snapshot;
+            try { snapshot = memory_probe_(); }
+            catch (...) { snapshot = {}; }
+            const auto admission = memory_governor_.assess(snapshot, tool->estimated_memory_bytes(step.inputs));
+            if (!admission.allowed) {
+                report.error = "Resource admission denied: " + admission.reason;
+                break;
+            }
             report.attempts = attempt;
             try {
                 const ToolContext context{job, step, result.outputs, cancellation};

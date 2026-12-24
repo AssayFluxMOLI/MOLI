@@ -24,6 +24,7 @@ public:
     [[nodiscard]] std::string codename() const override;
     [[nodiscard]] std::string description() const override;
     [[nodiscard]] engine::Payload input_schema() const override;
+    [[nodiscard]] std::uint64_t estimated_memory_bytes(const engine::Payload&) const noexcept override { return 128ULL * 1024ULL * 1024ULL; }
     engine::ToolResult execute(const engine::ToolContext& context,
                                const engine::Payload& inputs) override;
 private:
@@ -40,6 +41,7 @@ public:
     [[nodiscard]] std::string codename() const override;
     [[nodiscard]] std::string description() const override;
     [[nodiscard]] engine::Payload input_schema() const override;
+    [[nodiscard]] std::uint64_t estimated_memory_bytes(const engine::Payload&) const noexcept override { return 512ULL * 1024ULL * 1024ULL; }
     engine::ToolResult execute(const engine::ToolContext& context,
                                const engine::Payload& inputs) override;
 private:
