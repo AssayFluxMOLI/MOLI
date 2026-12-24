@@ -19,11 +19,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
+        run: |
+          mkdir -p build-artifacts
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON 2>&1 | tee build-artifacts/configure.log
       - name: Build
-        run: cmake --build build --parallel 2
+        run: cmake --build build --parallel 2 2>&1 | tee build-artifacts/build.log
       - name: Run engine tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure 2>&1 | tee build-artifacts/ctest.log
       - name: Verify installed CMake package
         run: |
           cmake --install build --prefix "$PWD/stage"
@@ -31,6 +33,13 @@ jobs:
           cmake --build package-consumer-build --parallel 2
       - name: Check patch whitespace
         run: git diff --check
+      - name: Upload engine diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moli-engine-diagnostics
+          path: build-artifacts/
+          if-no-files-found: warn
   upstream-structure:
     name: Audit vendored upstream projects
     runs-on: ubuntu-latest
@@ -42,6 +51,7 @@ jobs:
       - name: Run read-only upstream audit
         run: python3 tools/audit_upstream.py --root third_party --output build-artifacts/upstream-audit.json
       - name: Upload audit report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: moli-upstream-audit
