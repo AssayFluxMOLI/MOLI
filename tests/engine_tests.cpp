@@ -222,7 +222,6 @@ void test_engine_resource_budgets() {
 
     EngineOptions output_limits;
     output_limits.limits.max_step_output_bytes = 8;
-    Engine small_output_engine(ToolRegistry{}, {}, output_limits);
     ToolRegistry output_registry;
     output_registry.add(std::make_shared<EchoTool>("large-output"));
     Engine bounded_output_engine(output_registry, {}, output_limits);
