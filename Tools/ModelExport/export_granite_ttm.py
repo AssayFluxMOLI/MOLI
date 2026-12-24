@@ -148,6 +148,15 @@ def main() -> None:
         if actual.shape != reference.shape or not np.isfinite(actual).all():
             raise RuntimeError(f"Invalid ONNX Runtime output: shape={actual.shape}")
         np.testing.assert_allclose(actual, reference, rtol=args.rtol, atol=args.atol)
+
+        # Verify the exported dynamic batch axis with a second independent sample.
+        batch_two = torch.zeros((2, context, len(features)), dtype=torch.float32)
+        with torch.inference_mode():
+            reference_two = wrapper(batch_two).cpu().numpy()
+        actual_two = session.run(["forecast"], {"past_values": batch_two.numpy()})[0]
+        if actual_two.shape != reference_two.shape or not np.isfinite(actual_two).all():
+            raise RuntimeError(f"Invalid batch-2 ONNX Runtime output: shape={actual_two.shape}")
+        np.testing.assert_allclose(actual_two, reference_two, rtol=args.rtol, atol=args.atol)
         os.replace(temp_path, output)
     finally:
         if temp_path.exists():
@@ -175,13 +184,14 @@ def main() -> None:
         "validation": {
             "onnx_checker": "passed",
             "onnxruntime_cpu_inference": "passed",
-            "pytorch_parity": "passed",
+            "pytorch_parity_batch_1": "passed",
+            "pytorch_parity_batch_2": "passed",
             "rtol": args.rtol,
             "atol": args.atol,
         },
         "runtime_policy": "Advisory only; deterministic C++ resource controls remain authoritative.",
     }
-    metadata_path = output.with_suffix(".metadata.json")
+    metadata_path = output.with_name(output.name + ".manifest.json")
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "status": "validated",
