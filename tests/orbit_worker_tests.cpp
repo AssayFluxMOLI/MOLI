@@ -80,6 +80,20 @@ int main() {
     assert(audio_track.at("children").at(1).at("OTIO_SCHEMA") == "Clip.2");
     assert(built.outputs.at("audio_clip_count") == 1);
 
+    const auto overlapping_audio = orbit.execute(context, {
+        {"name", "Overlapping audio lane"},
+        {"clips", moli::engine::Payload::array({
+            {{"input_path", source.string()}, {"start_seconds", 0.0}, {"duration_seconds", 0.5}}
+        })},
+        {"audio_tracks", moli::engine::Payload::array({
+            {{"input_path", audio_source.string()}, {"start_seconds", 0.0},
+             {"duration_seconds", 0.75}, {"timeline_start_seconds", 0.0}},
+            {{"input_path", audio_source.string()}, {"start_seconds", 0.0},
+             {"duration_seconds", 0.5}, {"timeline_start_seconds", 0.5}}
+        })}
+    });
+    assert(!overlapping_audio.success);
+
     const auto invalid = orbit.execute(context, {
         {"name", "Invalid range"},
         {"clips", moli::engine::Payload::array({
