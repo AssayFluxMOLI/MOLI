@@ -1,0 +1,1035 @@
+{
+  "$schema": "https://json.schemastore.org/component-detection-manifest.json",
+  "version": 1,
+  "registrations": [
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+          "repositoryUrl": "https://github.com/google/dawn.git",
+          "tag": "v20261207.211936"
+        }
+      },
+      "comments": "runtime; WebGPU EP root dependency pinned in cmake/deps.txt and patched by cmake/external/onnxruntime_external_deps.cmake.",
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/deps.txt",
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake",
+        "{SourceFileRoot}/cmake/patches/dawn"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "0ae72b8d8f558a4e711d087951c107033ddfcc45",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/abseil-cpp. ORT static WebGPU builds point Dawn at ORT's Abseil source when available.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "5b338923e53c901224ff0a646aaff5f2e1cc4a25",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/third_party/protobuf"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/protobuf. ORT static WebGPU builds point Dawn at ORT's Protobuf source when available.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "fb7d5ab23313c09950e95d55d88366a2ce6f40c6",
+          "repositoryUrl": "https://github.com/KhronosGroup/SPIRV-Headers.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/spirv-headers/src used by Dawn/Tint SPIR-V support.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "4032a7e10e840871c64604f0cf81f499ea248ce1",
+          "repositoryUrl": "https://github.com/KhronosGroup/SPIRV-Tools.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/spirv-tools/src used by Dawn/Tint SPIR-V support.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "ca4ece43971296ea761ab4d80425b2bdc142db71",
+          "repositoryUrl": "https://github.com/KhronosGroup/Vulkan-Headers.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/vulkan-headers/src and ORT Dawn port dependency for Vulkan-enabled WebGPU builds.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "b4017aa3e6fed086b9147825265bd9e5616e5148",
+          "repositoryUrl": "https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/vulkan-utility-libraries/src and ORT Dawn port dependency for Vulkan-enabled WebGPU builds.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "7e55b011e16182fc349149abbd3aaf3b1db46421",
+          "repositoryUrl": "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/vulkan_memory_allocator used by Vulkan-enabled Dawn builds.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "6c58acf8b576ffb36af94ff5eedded7a0f3edb66",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/third_party/zlib"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/zlib.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "8a31bee1f727076df5ff1217675ef2e2cf708942",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/base/allocator/partition_allocator.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/partition_alloc used by Dawn standalone builds.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "4488d1caffcd10dc9400378a2552317b00122632",
+          "repositoryUrl": "https://github.com/microsoft/DirectXShaderCompiler.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/directx-shader-compiler/src built when ORT builds Dawn's built DXC path for Windows WebGPU builds. Redistributed as dxcompiler.dll in Windows WebGPU packages.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "61c7718954ec73dbdd43c723240fe1a0452a3724",
+          "repositoryUrl": "https://github.com/microsoft/DirectX-Headers.git"
+        }
+      },
+      "comments": "runtime; Dawn DEPS third_party/directx-headers/src, condition: host_os != \"win\"; ORT Dawn port dependency for DXC-enabled WebGPU builds.",
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "4afc162a958b2ecf31399846a5acc2d76110bd22",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/buildtools"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS buildtools, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "65b9a76faeba5f10c1f331ad729b3bae89defbbb",
+          "repositoryUrl": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/clang-format/script, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "2eb244887ed0a8863c7fa5ac2f118cb767c78dc4",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/tools/depot_tools.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/depot_tools, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "0b2639570f95c55377a156b4787549316352296e",
+          "repositoryUrl": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/libc++/src, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "2013ab71edbfc3789eec693ce90283fbc49cd71d",
+          "repositoryUrl": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxxabi.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/libc++abi/src, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "2ec50d6df2bbdec8f2834878804e799f96a571f6",
+          "repositoryUrl": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/llvm-libc/src required by libc++, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "e984d448b8b17aab853369e6c203e53719f46de1",
+          "repositoryUrl": "https://chromium.googlesource.com/chromiumos/third_party/libdrm.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/libdrm/src for Linux build support, condition: dawn_standalone and host_os == \"linux\".",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "204248ddb8c2f61bdbb02f271023ce359459e029",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/build"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS build, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "97683f06ffdcb31a4cad340900b5db4b945aa567",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/tools/clang"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS tools/clang, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "db1b13009b4ae8a321f7055bcce8e7267ef74729",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/tools/memory"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS tools/memory, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "22e749bda3c779dfc1b0a1dae8c7b2bee933d975",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/tools/valgrind"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS tools/valgrind, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "3e4f38b01ed7dc8380cf62a69edfba4754f07789",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/tools/win"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS tools/win, condition: checkout_win and not build_with_chromium.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "968a8c3af36ace917d9515995818890e463f8154",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/tools/mb"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS tools/mb, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "98a7b32829d94dcf282c0e88fe8f71efb3a83b1d",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/testing"
+        }
+      },
+      "comments": "test-only; Dawn DEPS testing, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "dbe5bfb371c7e09c0fce372594e40c41f134bad4",
+          "repositoryUrl": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt/lib/fuzzer.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/libFuzzer/src, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "be8e93c4af1a74234d7d3e3bc2ff0bfa99443bd5",
+          "repositoryUrl": "https://github.com/google/googletest.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/googletest/src, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "defd765185e07d3bd55d7024d2f6d6a1b1b7964f",
+          "repositoryUrl": "https://chromium.googlesource.com/catapult.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/catapult, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c",
+          "repositoryUrl": "https://github.com/google/benchmark.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/google_benchmark/src, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "b3068ad7f048cfb68f4da8515b9a39b64b09627b",
+          "repositoryUrl": "https://gitlab.freedesktop.org/mesa/mesa.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/mesa/src, condition: dawn_standalone and checkout_mesa.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "fde3c16799bd5937e4f15aedc9037c89f96236b9",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/third_party/jinja2"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/jinja2 for code generation, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "4256084ae14175d38a3ff7d739dca83ae49ccec6",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/third_party/markupsafe"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/markupsafe for code generation, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "92dcf4ce74f2e2554a98fea09be7c705c17daa5a",
+          "repositoryUrl": "https://github.com/glfw/glfw.git"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/glfw3/src. ORT disables GLFW unless onnxruntime_ENABLE_PIX_FOR_WEBGPU_EP is enabled.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "63ca6dbc76b6aa53f74bec8d8b522dcdc966f7c8",
+          "repositoryUrl": "https://chromium.googlesource.com/angle/angle"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/angle. ORT disables Dawn desktop GL/OpenGLES unless PIX support is enabled.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "391ec386e00f0918de2aff8841419bda24cdbf71",
+          "repositoryUrl": "https://swiftshader.googlesource.com/SwiftShader"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/swiftshader. Not redistributed by ORT WebGPU packages.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "57d36868bc9e1377392c52b429a21c078e6682cc",
+          "repositoryUrl": "https://chromium.googlesource.com/vulkan-deps"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/vulkan-deps roll metadata. Concrete Vulkan components are registered separately.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "eadc336415f50a628aba3a902f4aaf597931925c",
+          "repositoryUrl": "https://github.com/KhronosGroup/glslang.git"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/glslang/src. ORT disables GLSL writer/validator unless PIX support is enabled.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "bf7b4584ba10b662d1e45640313412a7dda7240e",
+          "repositoryUrl": "https://github.com/KhronosGroup/Vulkan-Loader.git"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/vulkan-loader/src and ORT Dawn port dependency. Not redistributed by current WebGPU plugin packages.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "3013c784b9227d953e405510c176fe6145c01da4",
+          "repositoryUrl": "https://github.com/KhronosGroup/Vulkan-Tools.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/vulkan-tools/src.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "16a0af0451783ff0443a4477339585e63eb97fa5",
+          "repositoryUrl": "https://github.com/KhronosGroup/Vulkan-ValidationLayers.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/vulkan-validation-layers/src. ORT disables Dawn SPIR-V validation.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "6af574a14089ccfee87efe230ebcdd8742859813",
+          "repositoryUrl": "https://github.com/KhronosGroup/OpenGL-Registry.git"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/OpenGL-Registry/src. ORT disables desktop GL/OpenGLES unless PIX support is enabled.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "aa39a34729e6d20b0b982e279c351976a5c91075",
+          "repositoryUrl": "https://github.com/KhronosGroup/EGL-Registry.git"
+        }
+      },
+      "comments": "conditional; Dawn DEPS third_party/EGL-Registry/src. ORT disables desktop GL/OpenGLES unless PIX support is enabled.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ],
+      "detectedComponentLocations": [
+        "{SourceFileRoot}/cmake/external/onnxruntime_external_deps.cmake"
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "b6185711a9cdbb47cf57ae3c180810503d7db3f7",
+          "repositoryUrl": "https://github.com/gpuweb/cts.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/webgpu-cts, condition: build_with_chromium or dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "948c31acd3f369a5da276e33ab2ed57108c165e5",
+          "repositoryUrl": "https://github.com/emscripten-core/emsdk.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/emsdk, condition: dawn_wasm.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "d5cfe19da8b974ca35764dd1c73b91d57cd3c4ce",
+          "repositoryUrl": "https://github.com/nodejs/node-api-headers.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/node-api-headers, condition: dawn_node.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "1e26dcb52829a74260ec262edb41fc22998669b6",
+          "repositoryUrl": "https://github.com/nodejs/node-addon-api.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/node-addon-api, condition: dawn_node.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "22507c95ccb9e705eddc7cab8f28aa46b134f5fe",
+          "repositoryUrl": "https://github.com/gpuweb/gpuweb.git"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS third_party/gpuweb, condition: dawn_node.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "a1dc77409bb2b8bd80540cbf4b8db219e123e909",
+          "repositoryUrl": "https://github.com/webgpu-native/webgpu-headers.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/webgpu-headers/src for testing purposes.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "f4d807a32a69da74fb0766058de0cbed71cfbc17",
+          "repositoryUrl": "https://chromium.googlesource.com/chromium/src/tools/protoc_wrapper"
+        }
+      },
+      "comments": "build-tool; Dawn DEPS tools/protoc_wrapper, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    },
+    {
+      "component": {
+        "type": "git",
+        "git": {
+          "commitHash": "a0448e5055e4740774e00d496f016d9fcd572200",
+          "repositoryUrl": "https://github.com/google/libprotobuf-mutator.git"
+        }
+      },
+      "comments": "test-only; Dawn DEPS third_party/libprotobuf-mutator/src, condition: dawn_standalone.",
+      "developmentDependency": true,
+      "dependencyRoots": [
+        {
+          "type": "git",
+          "git": {
+            "commitHash": "f3b09eff31f7ef8a68c1157276474154a14c5cc5",
+            "repositoryUrl": "https://github.com/google/dawn.git"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License.
+
+#pragma once
+
+#include <functional>
+
+#include "core/common/status.h"
+#include "core/common/common.h"
+#include "core/framework/external_data_loader.h"
+
+namespace onnxruntime {
+
+// The external data loader manager manages all registered external data loaders to allow custom
+// external data loading implemented by execution providers.
+class ExternalDataLoaderManager {
+ public:
+  ExternalDataLoaderManager() = default;
+
+  common::Status RegisterExternalDataLoader(std::unique_ptr<IExternalDataLoader> external_data_loader);
+
+  const IExternalDataLoader* GetExternalDataLoader(const OrtMemoryInfo& target_memory_info) const;
+
+  // Release initialization-only loaders without invalidating SessionState references to this manager.
+  void Clear() noexcept { external_data_loaders_.clear(); }
+
+  const IExternalDataLoader* GetExternalDataLoader(
+      const OrtMemoryInfo& target_memory_info, int32_t tensor_data_type) const;
+
+#if !defined(ORT_MINIMAL_BUILD) || defined(ENABLE_D3D12_FILE_LOADING)
+  common::Status BeginLoad() const;
+  common::Status FinalizeLoad(const std::function<bool()>& is_canceled = {}) const;
+  void EndLoad() const noexcept;
+#endif
+
+#if defined(ENABLE_D3D12_FILE_LOADING)
+  const IExternalDataLoader* GetTensorCreator(
+      const OrtDevice& target_device, int32_t tensor_data_type) const;
+  common::Status CommitLoadCandidates(const std::function<bool()>& is_canceled) const;
+#endif
+
+ private:
+  ORT_DISALLOW_COPY_ASSIGNMENT_AND_MOVE(ExternalDataLoaderManager);
+
+  // It's assumed that external data loaders in this array have no overlap in terms of copying functionality.
+  std::vector<std::unique_ptr<IExternalDataLoader>> external_data_loaders_;
+};
+}  // namespace onnxruntime
