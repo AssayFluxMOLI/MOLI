@@ -49,6 +49,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
+      - name: Prepare audit output directory
+        run: mkdir -p build-artifacts
       - name: Run read-only upstream audit
         run: python3 tools/audit_upstream.py --root third_party --output build-artifacts/upstream-audit.json
       - name: Upload audit report
