@@ -1,0 +1,52 @@
+name: MOLI Release Build
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: moli-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  linux-release:
+    name: Build Linux release package
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
+      - name: Configure release build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Install package
+        run: cmake --install build --prefix "$PWD/package"
+      - name: Create distributable archive and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          tar -C package -czf "dist/moli-linux-x86_64-${GITHUB_REF_NAME}.tar.gz" .
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: moli-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub release for version tags
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
